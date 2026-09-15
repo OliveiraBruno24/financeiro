@@ -14,6 +14,9 @@
 | D8 | Mediana, não média, para gasto variável | Uma viagem não pode contaminar 12 meses de projeção | 13/09/26 |
 | D9 | Monorepo Next.js, sem fila e sem microserviços | Menos peça móvel = projeto pessoal que sobrevive | 13/09/26 |
 | D10 | WhatsApp fora do MVP | Custo é irrisório, mas o setup consome tempo que falta agora | 13/09/26 |
+| D11 | **Abandonado o Open Finance/Pluggy. Pivô para importação manual de CSV.** | As credenciais pessoais (`dashboard.pluggy.ai`) vieram em status **Trial**, restrito a conectores Sandbox (`TRIAL_CLIENT_ITEM_CREATE_NOT_ALLOWED`). Sair do Trial exige due diligence de **empresa e representante legal** — fluxo de plataforma B2B, incompatível com projeto pessoal. O Meu Pluggy (app de consumidor) funciona para o Bruno olhar os próprios extratos, mas usa credenciais internas da Pluggy, não as credenciais pessoais da API — não dá pra automatizar por ali. | 15/09/26 |
+| D12 | Banco de dados: **SQLite local**, não Postgres/Neon | Sem Open Finance não há mais motivo pra hospedar na nuvem desde já; zero custo e zero configuração para uso pessoal na própria máquina. Fácil migrar pra Postgres depois se um dia precisar acessar de fora do localhost. | 15/09/26 |
+| D13 | Importação de extrato é **upload manual de CSV pela tela**, não sync automático | Não existe mais conexão bancária ativa; o usuário exporta o extrato no app do banco e sobe pelo painel. O `Identificador` que o Nubank já inclui no CSV vira a chave de dedup (papel que era do `pluggy_transaction_id`). | 15/09/26 |
 
 ---
 

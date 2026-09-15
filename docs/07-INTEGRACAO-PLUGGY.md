@@ -1,5 +1,11 @@
 # 07 — Integração com a Pluggy
 
+> ⚠️ **ABANDONADO (D11, doc 10).** As credenciais pessoais ficaram presas em status
+> Trial (só Sandbox); sair disso exige due diligence de empresa/representante legal,
+> incompatível com projeto pessoal. O projeto pivotou para importação manual de CSV.
+> Este documento fica só como registro histórico do que foi pesquisado e por que não
+> deu certo — não implementar nada daqui.
+
 > Pesquisado em 13/09/2026. Preços e limites mudam — reconfirmar antes de implementar.
 
 ## Meu Pluggy × plano comercial

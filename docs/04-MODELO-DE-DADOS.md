@@ -1,5 +1,11 @@
 # 04 — Modelo de dados
 
+> ⚠️ **Parcialmente superado (D11/D12, doc 10).** Este documento descreve o modelo
+> pensado para Pluggy/Postgres. O projeto pivotou para CSV + SQLite: as tabelas
+> `conexao`, e os campos `pluggy_*`, não existem mais. `transacao` e
+> `transacao_override` sobrevivem conceitualmente (bruto vs. humano), mas mais
+> simples. **Fonte de verdade do schema real: `lib/db/schema.ts`.**
+
 Postgres. Valores monetários sempre em **centavos** (`bigint`), nunca `float`
 (RN-120). Datas em `timestamptz` (UTC), exibidas em `America/Sao_Paulo`.
 

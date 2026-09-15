@@ -27,6 +27,10 @@ Legenda: **[MVP]** entra na primeira versão · **[F2]** fica para a fase 2 ·
 
 ## B. Conexões bancárias
 
+> ⚠️ **Seção obsoleta (D11, doc 10).** Não existe mais conexão automática via
+> Pluggy/Open Finance — o dado entra por CSV importado manualmente. RN-010 a RN-015
+> ficam como histórico.
+
 - **RN-010** **[MVP]** Uma **conexão** representa um vínculo pessoa ↔ instituição
   (é o `item` da Pluggy) e pertence à pessoa titular das contas.
 - **RN-011** **[MVP]** As credenciais de API (Meu Pluggy) usadas para uma conexão são

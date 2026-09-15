@@ -6,21 +6,24 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "explorar": "tsx scripts/explorar.ts"
+    "db:gerar": "drizzle-kit generate",
+    "db:migrar": "tsx scripts/migrar.ts"
   },
   "dependencies": {
     "next": "^15.5.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "pluggy-sdk": "^0.90.0",
-    "pluggy-js": "^0.19.3",
-    "react-pluggy-connect": "^2.12.0"
+    "better-sqlite3": "^11.5.0",
+    "drizzle-orm": "^0.36.4",
+    "csv-parse": "^5.6.0"
   },
   "devDependencies": {
+    "@types/better-sqlite3": "^7.6.11",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "dotenv": "^16.4.5",
+    "drizzle-kit": "^0.28.1",
     "tsx": "^4.19.0",
     "typescript": "^5.6.0"
   }

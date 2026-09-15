@@ -4,6 +4,8 @@ out
 .env
 .env.local
 data/
+extratoBank/
 *.log
 .DS_Store
+*.tsbuildinfo
 .claude/settings.local.json

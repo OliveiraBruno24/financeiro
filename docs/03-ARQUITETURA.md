@@ -1,5 +1,12 @@
 # 03 — Arquitetura
 
+> ⚠️ **Parcialmente superado (D11/D12, doc 10).** Tudo que envolve Pluggy, webhook,
+> cron de sync e Postgres/Vercel abaixo é histórico — o projeto pivotou para
+> importação manual de CSV com SQLite local. O **princípio central continua valendo**
+> (dado bruto imutável + camada de override por cima), só a origem do dado bruto
+> mudou: era sync da Pluggy, agora é o CSV que o usuário importa. Fonte de verdade
+> do schema atual: `lib/db/schema.ts`.
+
 ## Princípio que governa tudo
 
 > **Dado bruto é imutável. Interpretação é uma camada por cima.**
