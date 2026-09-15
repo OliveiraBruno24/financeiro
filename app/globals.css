@@ -124,8 +124,11 @@ input, select { font: inherit; color: var(--texto); background: var(--fundo); bo
 .medidor { display: flex; flex-direction: column; gap: 6px; }
 .medidor-cabecalho { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; }
 .medidor-rotulo { display: flex; align-items: center; gap: 8px; }
-.medidor-trilha { background: var(--trilha-medidor); border-radius: 4px; height: 10px; overflow: hidden; }
-.medidor-preenchimento { height: 100%; border-radius: 4px; transition: width 0.2s; }
+.medidor-trilha { background: var(--trilha-medidor); border-radius: 4px; height: 10px; overflow: hidden; display: flex; }
+.medidor-preenchimento { height: 100%; transition: width 0.2s; flex: none; }
+.medidor-preenchimento:first-child { border-radius: 4px 0 0 4px; }
+.medidor-preenchimento:last-child { border-radius: 0 4px 4px 0; }
+.medidor-preenchimento:only-child { border-radius: 4px; }
 .medidor-legenda { display: flex; justify-content: space-between; font-size: 12px; color: var(--suave); }
 .medidor-limite { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--suave); }
 .medidor-limite input { width: 100px; padding: 4px 6px; font-size: 12px; }
@@ -207,3 +210,26 @@ a { color: var(--destaque); }
 .seletor-cor { display: flex; gap: 4px; }
 .amostra-cor { width: 20px; height: 20px; padding: 0; border-radius: 5px; border: 2px solid transparent; }
 .amostra-cor-ativa { border-color: var(--texto); box-shadow: 0 0 0 2px var(--fundo) inset; }
+
+/* Cartão de crédito: consumo que ainda não saiu do caixa — mesma cor, listrado. */
+.medidor-cartao { background: repeating-linear-gradient(-45deg, currentColor 0 3px, color-mix(in srgb, currentColor 45%, transparent) 3px 6px); }
+.medidor-divisao { color: var(--suave); font-size: 12px; }
+.etiqueta-cartao { margin-left: 8px; white-space: nowrap; }
+.tabela tr.no-cartao td { color: var(--suave); }
+.tabela tr.no-cartao td.negativo, .tabela tr.no-cartao td.positivo { opacity: 0.75; }
+.aviso-cartao { font-size: 13px; color: var(--suave); margin: 12px 0 0; }
+
+/* Faturas */
+.faturas { display: flex; flex-direction: column; gap: 8px; }
+.fatura { border: 1px solid var(--borda); border-radius: 10px; }
+.fatura summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; cursor: pointer; list-style: none; }
+.fatura summary::-webkit-details-marker { display: none; }
+.fatura summary::before { content: '▸'; color: var(--suave); }
+.fatura[open] summary::before { content: '▾'; }
+.fatura-titulo { display: flex; flex-direction: column; flex: 1; }
+.fatura-titulo small { color: var(--suave); font-size: 12px; }
+.fatura .rolagem-tabela, .fatura .dica { padding: 0 16px; }
+.fatura .dica { padding-bottom: 12px; }
+.campo-vencimento { margin-top: 12px; }
+.campo-vencimento label { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.acao-importar { margin-top: 32px; }

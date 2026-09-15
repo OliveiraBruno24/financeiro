@@ -18,6 +18,7 @@ export function parseNubankConta(csvTexto: string): LinhaNormalizada[] {
     columns: true,
     skip_empty_lines: true,
     trim: true,
+    bom: true,
   })
 
   return linhas.map((linha) => {

@@ -14,7 +14,7 @@ export async function POST(req: Request) {
     tipo?: 'corrente' | 'cartao_credito' | 'poupanca'
   }
 
-  if (!nome || !instituicao || !tipo) {
+  if (!nome || !instituicao || !tipo || !['corrente', 'cartao_credito', 'poupanca'].includes(tipo)) {
     return Response.json({ error: 'nome, instituicao e tipo são obrigatórios' }, { status: 400 })
   }
 

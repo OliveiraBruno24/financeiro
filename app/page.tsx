@@ -3,22 +3,25 @@ import { asc } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { categoria } from '@/lib/db/schema'
 import { buscarExtrato, calcularResumo, saldoDinheiroAte } from '@/lib/extrato'
+import { buscarFaturasQueVencem } from '@/lib/fatura'
 import { formatarCentavos } from '@/lib/formato'
 import { hojeISO, mesAtual, resolverMes, rotuloMes } from '@/lib/periodo'
 import LinhaTransacao from '@/components/LinhaTransacao'
 import LancamentoDinheiro from '@/components/LancamentoDinheiro'
 import SeletorMes from '@/components/SeletorMes'
+import FaturasDoMes from '@/components/FaturasDoMes'
 
 export const dynamic = 'force-dynamic'
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
   const { mes, meses } = await resolverMes((await searchParams).mes)
-  const [linhas, categorias, saldoDinheiro] = await Promise.all([
+  const [linhas, categorias, saldoDinheiro, faturas] = await Promise.all([
     buscarExtrato(mes),
     db.select().from(categoria).orderBy(asc(categoria.nome)),
     saldoDinheiroAte(mes),
+    buscarFaturasQueVencem(mes),
   ])
-  const resumo = calcularResumo(linhas)
+  const resumo = calcularResumo(linhas, faturas)
 
   return (
     <main>
@@ -45,6 +48,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
         <Link href={`/despesas?mes=${mes}`} className="cartao cartao-link">
           <span>Despesas</span>
           <strong className="negativo">{formatarCentavos(resumo.despesas)}</strong>
+          {resumo.faturasCentavos !== 0 && (
+            <small className="cartao-nota">inclui {formatarCentavos(Math.abs(resumo.faturasCentavos))} de fatura</small>
+          )}
         </Link>
         <div className="cartao">
           <span>Resultado</span>
@@ -59,12 +65,21 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
         </div>
       </section>
 
+      {resumo.noCartaoCentavos !== 0 && (
+        <p className="aviso-cartao">
+          {formatarCentavos(Math.abs(resumo.noCartaoCentavos))} gastos no cartão em {rotuloMes(mes)} — não saem do caixa
+          agora, entram na fatura do vencimento.
+        </p>
+      )}
+
       <section>
         <LancamentoDinheiro
           categorias={categorias}
           dataPadrao={mes === mesAtual() ? hojeISO() : `${mes}-01`}
         />
       </section>
+
+      <FaturasDoMes faturas={faturas} />
 
       <section>
         <h2>Extrato</h2>
@@ -84,9 +99,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
               </thead>
               <tbody>
                 {linhas.map((l) => (
-                  <tr key={l.id} className={l.ignorada ? 'ignorada' : ''}>
+                  <tr key={l.id} className={l.ignorada ? 'ignorada' : l.contaTipo === 'cartao_credito' ? 'no-cartao' : ''}>
                     <td>{new Date(l.data + 'T00:00:00').toLocaleDateString('pt-BR')}</td>
-                    <td className="descricao">{l.descricaoOriginal}</td>
+                    <td className="descricao">
+                      {l.descricaoOriginal}
+                      {l.faturaVencimento && (
+                        <span className="etiqueta etiqueta-cartao">
+                          cartão · fatura {rotuloMes(l.faturaVencimento.slice(0, 7))}
+                        </span>
+                      )}
+                    </td>
                     <td>{l.contaNome}</td>
                     <td className={l.valorCentavos >= 0 ? 'positivo' : 'negativo'}>
                       {formatarCentavos(l.valorCentavos)}

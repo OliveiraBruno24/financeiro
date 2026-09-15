@@ -9,8 +9,10 @@ type Props = {
   categoriaId: string
   nome: string
   corVar: string
-  /** Gasto só do mês selecionado. */
+  /** Gasto só do mês selecionado (débito + cartão). */
   gastoCentavos: number
+  /** Parte do gasto feita no cartão — já consome a meta, mas só sai do caixa na fatura (D22). */
+  cartaoCentavos: number
   limiteCentavos: number | null
   mes: string
   /** Mês em que o limite em vigor foi definido — se for anterior a `mes`, é herdado. */
@@ -23,7 +25,16 @@ function corDoMedidor(pct: number) {
   return 'var(--status-bom)'
 }
 
-export default function MedidorOrcamento({ categoriaId, nome, corVar, gastoCentavos, limiteCentavos, mes, definidoEm }: Props) {
+export default function MedidorOrcamento({
+  categoriaId,
+  nome,
+  corVar,
+  gastoCentavos,
+  cartaoCentavos,
+  limiteCentavos,
+  mes,
+  definidoEm,
+}: Props) {
   const router = useRouter()
   const [editando, setEditando] = useState(false)
   const [valor, setValor] = useState(limiteCentavos != null ? (limiteCentavos / 100).toFixed(2) : '')
@@ -43,6 +54,11 @@ export default function MedidorOrcamento({ categoriaId, nome, corVar, gastoCenta
   const pct = limiteCentavos ? Math.round((gastoCentavos / limiteCentavos) * 100) : null
   const restanteCentavos = limiteCentavos != null ? limiteCentavos - gastoCentavos : null
   const herdado = definidoEm != null && definidoEm !== mes
+  const vistaCentavos = gastoCentavos - cartaoCentavos
+  // Largura de cada segmento relativa ao limite (a barra inteira = 100% do limite).
+  const escala = limiteCentavos ? Math.max(limiteCentavos, gastoCentavos) : 1
+  const pctVista = limiteCentavos ? (vistaCentavos / escala) * 100 : 0
+  const pctCartao = limiteCentavos ? (cartaoCentavos / escala) * 100 : 0
 
   return (
     <div className="medidor">
@@ -51,15 +67,31 @@ export default function MedidorOrcamento({ categoriaId, nome, corVar, gastoCenta
           <span className="ponto-legenda" style={{ background: corVar }} />
           {nome}
         </span>
-        <span>{formatarCentavos(gastoCentavos)}</span>
+        <span>
+          {formatarCentavos(gastoCentavos)}
+          {cartaoCentavos > 0 && (
+            <small className="medidor-divisao">
+              {' '}
+              ({formatarCentavos(vistaCentavos)} à vista · {formatarCentavos(cartaoCentavos)} no cartão)
+            </small>
+          )}
+        </span>
       </div>
 
       {limiteCentavos != null && (
-        <div className="medidor-trilha">
-          <div
-            className="medidor-preenchimento"
-            style={{ width: `${Math.min(pct ?? 0, 100)}%`, background: corDoMedidor(pct ?? 0) }}
-          />
+        <div
+          className="medidor-trilha"
+          role="img"
+          aria-label={`${pct}% do limite: ${formatarCentavos(vistaCentavos)} à vista e ${formatarCentavos(cartaoCentavos)} no cartão`}
+        >
+          <div className="medidor-preenchimento" style={{ width: `${pctVista}%`, background: corDoMedidor(pct ?? 0) }} />
+          {cartaoCentavos > 0 && (
+            <div
+              className="medidor-preenchimento medidor-cartao"
+              style={{ width: `${pctCartao}%`, color: corDoMedidor(pct ?? 0) }}
+              title={`${formatarCentavos(cartaoCentavos)} no cartão — sai do caixa só na fatura`}
+            />
+          )}
         </div>
       )}
 

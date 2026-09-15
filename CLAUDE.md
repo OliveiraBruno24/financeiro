@@ -2,7 +2,7 @@
 
 > Este arquivo é a memória de contexto do projeto. Qualquer sessão nova do Claude
 > deve ler este arquivo primeiro, depois `docs/README.md`.
-> Última atualização: 2026-09-15 (dinheiro físico, categorias, períodos)
+> Última atualização: 2026-09-15 (cartão de crédito e faturas)
 
 ## Quem é quem
 
@@ -40,6 +40,10 @@ CSV importados manualmente** (não mais Open Finance — ver D11), com:
 | D17 | "Excluir" categoria = **desativar** (`categoria.ativa = false`). Some das listas de escolha, mas o histórico continua com ela. Não existe DELETE de categoria. |
 | D18 | **Período = mês cheio** (01 ao último dia), escolhido por abas `?mes=YYYY-MM`; tudo na tela recalcula pro mês. Orçamento vive em `orcamento_mensal (categoria_id, mes)`: o limite vale a partir do mês em que foi definido até o próximo registro, mas o **gasto comparado é só o do mês**. `categoria.limite_centavos` foi migrado pra lá e removido. |
 | D19 | Categoria `neutra` (transferência, investimento, saque → dinheiro físico) **não conta** em receitas/despesas. Saque do banco + entrada em dinheiro físico, ambos como "Transferência entre contas", não duplicam nada. |
+| D20 | **Cartão de crédito tem duas datas.** A compra fica com a data real (`transacao.data`) e aponta pra uma `fatura` (`transacao.fatura_id`), cujo `vencimento` vem do nome do arquivo do Nubank (`Nubank_YYYY-MM-DD.csv`), editável na tela. Na **visão de caixa** (dashboard: receitas/despesas/resultado) a compra não conta no mês dela; o total da fatura entra como despesa no mês do vencimento. |
+| D21 | Regra automática mínima (`lib/regras.ts`): "Pagamento de fatura" (débito na conta) e "Pagamento recebido" (linha no CSV do cartão) recebem a categoria neutra **Pagamento de fatura** na importação — senão a fatura contaria em dobro. Continua editável. |
+| D22 | **Orçamento usa a visão de consumo**: compra no cartão consome a meta no mês da compra, mesmo sendo paga só na fatura. O medidor divide a barra em à vista (sólido) e cartão (listrado). Tela `/despesas` = consumo; dashboard = caixa. |
+| D23 | Importação exige o **tipo do arquivo** (extrato de conta / fatura de cartão) escolhido pelo usuário, e o servidor confere pelo cabeçalho (`lib/importadores/detectar.ts`); se não bater, recusa. A conta também precisa ser do tipo compatível. CSV do cartão não tem ID: dedup por data+descrição+valor+ordem de ocorrência. |
 
 ## Estado atual
 
@@ -50,7 +54,7 @@ CSV importados manualmente** (não mais Open Finance — ver D11), com:
 - [x] Upload pela tela (`/importar`) + criação de conta inline
 - [x] Dashboard com totais (receitas/despesas/resultado) + extrato editável (categoria, ignorar)
 - [x] Tela `/despesas`: transações sem categoria com indicador visual, gráfico de barras por categoria, medidor de orçamento por categoria (editável), detalhe agrupado
-- [ ] Importador do CSV de **cartão de crédito** do Nubank
+- [x] Importador do CSV de **cartão de crédito** do Nubank, com fatura por vencimento (D20–D23)
 - [ ] Importador do **Santander**
 - [x] Período por mês (abas) em dashboard e despesas; orçamento por mês (D18)
 - [x] Tela `/categorias`: criar, editar (nome/tipo/cor), desativar/reativar (D17)
@@ -67,6 +71,7 @@ CSV importados manualmente** (não mais Open Finance — ver D11), com:
 - Regras de negócio são numeradas `RN-XXX` em `docs/02-REGRAS-DE-NEGOCIO.md`. A seção B (conexão bancária) está obsoleta (D11); o resto ainda vale como referência.
 - **Fonte de verdade do schema real é `lib/db/schema.ts`**, não o doc 04 (que descreve o modelo Pluggy/Postgres pré-pivô).
 - Extratos CSV reais (pasta `extratoBank/`) e o banco (`data/`) nunca vão pro git — já no `.gitignore`. Contêm dado financeiro real (nomes, CPFs parciais, números de conta de terceiros em Pix).
+- Duas visões, não misturar: **caixa** (`lib/extrato.ts` + `lib/fatura.ts`, dashboard) e **consumo** (`lib/despesas.ts`, despesas e orçamento).
 - Toda query de tela recebe o `mes` e filtra `data >= 'YYYY-MM-01' AND data < próximo mês`.
 - Migração nova do drizzle-kit: conferir se o `when` no `_journal.json` é maior que o da anterior (a 0001 tem `when` no futuro; se for menor, o migrator pula a migração em silêncio).
 - Nunca commitar segredos. Só variável de ambiente (`.env.local`, fora do git).
@@ -94,7 +99,9 @@ financeiro/
 ├── components/                    LinhaTransacao, SeletorMes, PainelIgnoradas, LancamentoDinheiro, GerenciarCategorias, …
 ├── lib/
 │   ├── db/                        schema Drizzle + conexão SQLite
-│   ├── importadores/              um parser por formato de CSV (hoje só Nubank conta)
+│   ├── importadores/              detectar.ts (tipo pelo cabeçalho) + um parser por formato (Nubank conta e cartão)
+│   ├── fatura.ts                  faturas que vencem no mês (visão de caixa)
+│   ├── regras.ts                  categorização automática mínima (pagamento de fatura)
 │   ├── mes.ts                     helpers puros de período (seguro em client)
 │   ├── periodo.ts                 meses com dado + mês selecionado (servidor)
 │   ├── orcamento.ts               limite vigente por categoria no mês

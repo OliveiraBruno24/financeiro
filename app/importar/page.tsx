@@ -1,103 +1,230 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import {
+  detectarFormato,
+  ROTULO_TIPO_ARQUIVO,
+  vencimentoDoNomeArquivo,
+  type TipoArquivo,
+} from '@/lib/importadores/detectar'
 
-type Conta = { id: string; nome: string; instituicao: string; tipo: string }
+type TipoConta = 'corrente' | 'cartao_credito' | 'poupanca' | 'dinheiro'
+type Conta = { id: string; nome: string; instituicao: string; tipo: TipoConta }
+
+const TIPOS_CONTA: Record<TipoArquivo, { valor: TipoConta; rotulo: string }[]> = {
+  conta: [
+    { valor: 'corrente', rotulo: 'Conta corrente' },
+    { valor: 'poupanca', rotulo: 'Poupança' },
+  ],
+  cartao: [{ valor: 'cartao_credito', rotulo: 'Cartão de crédito' }],
+}
 
 export default function Importar() {
   const router = useRouter()
-  const [contas, setContas] = useState<Conta[]>([])
+  const [todasContas, setTodasContas] = useState<Conta[]>([])
+  const [tipoArquivo, setTipoArquivo] = useState<TipoArquivo | ''>('')
   const [contaId, setContaId] = useState('')
   const [criandoConta, setCriandoConta] = useState(false)
   const [nomeConta, setNomeConta] = useState('')
   const [instituicao, setInstituicao] = useState('Nubank')
-  const [tipo, setTipo] = useState<'corrente' | 'cartao_credito' | 'poupanca'>('corrente')
+  const [tipoConta, setTipoConta] = useState<TipoConta>('corrente')
   const [arquivo, setArquivo] = useState<File | null>(null)
-  const [status, setStatus] = useState<string | null>(null)
+  const [detectado, setDetectado] = useState<TipoArquivo | null | undefined>(undefined)
+  const [vencimento, setVencimento] = useState('')
+  const [status, setStatus] = useState<{ tipo: 'ok' | 'erro' | 'info'; texto: string } | null>(null)
 
   useEffect(() => {
     fetch('/api/contas')
       .then((r) => r.json())
-      .then((todas: Conta[]) => {
-        // Dinheiro físico é só lançamento manual, não recebe CSV.
-        const c = todas.filter((conta) => conta.tipo !== 'dinheiro')
-        setContas(c)
-        if (c.length > 0) setContaId(c[0].id)
-        else setCriandoConta(true)
-      })
+      .then((c: Conta[]) => setTodasContas(c))
   }, [])
+
+  const contas = tipoArquivo
+    ? todasContas.filter((c) => TIPOS_CONTA[tipoArquivo].some((t) => t.valor === c.tipo))
+    : []
+
+  // Ao trocar o tipo, escolhe a primeira conta compatível (ou abre o cadastro).
+  useEffect(() => {
+    if (!tipoArquivo) return
+    setTipoConta(TIPOS_CONTA[tipoArquivo][0].valor)
+    const compativeis = todasContas.filter((c) => TIPOS_CONTA[tipoArquivo].some((t) => t.valor === c.tipo))
+    setContaId((atual) => (compativeis.some((c) => c.id === atual) ? atual : (compativeis[0]?.id ?? '')))
+    setCriandoConta(compativeis.length === 0)
+  }, [tipoArquivo, todasContas])
+
+  async function escolherArquivo(f: File | null) {
+    setArquivo(f)
+    setStatus(null)
+    if (!f) {
+      setDetectado(undefined)
+      return
+    }
+    const formato = detectarFormato(await f.slice(0, 2048).text())
+    setDetectado(formato?.tipo ?? null)
+    // Se o usuário ainda não escolheu, sugere o que foi detectado.
+    if (formato && !tipoArquivo) setTipoArquivo(formato.tipo)
+    if (formato?.tipo === 'cartao') setVencimento((v) => v || vencimentoDoNomeArquivo(f.name) || '')
+  }
 
   async function criarConta() {
     const r = await fetch('/api/contas', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nome: nomeConta, instituicao, tipo }),
+      body: JSON.stringify({ nome: nomeConta, instituicao, tipo: tipoConta }),
     })
     const nova = await r.json()
-    setContas((c) => [...c, nova])
+    if (!r.ok) {
+      setStatus({ tipo: 'erro', texto: nova.error ?? 'Não foi possível criar a conta' })
+      return
+    }
+    setTodasContas((c) => [...c, nova])
     setContaId(nova.id)
+    setNomeConta('')
     setCriandoConta(false)
   }
 
+  const divergente = detectado != null && tipoArquivo !== '' && detectado !== tipoArquivo
+  const podeImportar =
+    !!arquivo &&
+    !!contaId &&
+    tipoArquivo !== '' &&
+    !criandoConta &&
+    detectado !== null &&
+    !divergente &&
+    (tipoArquivo !== 'cartao' || vencimento !== '')
+
   async function importar() {
-    if (!arquivo || !contaId) return
-    setStatus('Importando…')
+    if (!podeImportar) return
+    setStatus({ tipo: 'info', texto: 'Importando…' })
     const form = new FormData()
-    form.append('arquivo', arquivo)
+    form.append('arquivo', arquivo!)
     form.append('contaId', contaId)
+    form.append('tipoArquivo', tipoArquivo)
+    if (tipoArquivo === 'cartao') form.append('vencimento', vencimento)
     const r = await fetch('/api/importar', { method: 'POST', body: form })
     const resultado = await r.json()
     if (!r.ok) {
-      setStatus(`Erro: ${resultado.error ?? 'falha desconhecida'}`)
+      setStatus({ tipo: 'erro', texto: `Erro: ${resultado.error ?? 'falha desconhecida'}` })
       return
     }
-    setStatus(`Importado: ${resultado.novas} novas, ${resultado.duplicadas} já existiam.`)
+    setStatus({
+      tipo: 'ok',
+      texto: `Importado: ${resultado.novas} novas, ${resultado.duplicadas} já existiam.`,
+    })
     router.refresh()
   }
 
   return (
     <main>
-      <h1>Importar extrato</h1>
-      <p className="sub">Hoje só o CSV de conta do Nubank (Data, Valor, Identificador, Descrição).</p>
+      <p>
+        <Link href="/">← Dashboard</Link>
+      </p>
+      <h1>Importar CSV</h1>
+      <p className="sub">Extrato de conta ou fatura de cartão de crédito do Nubank.</p>
 
       <section>
-        <h2>Conta</h2>
-        {!criandoConta ? (
-          <>
-            <select value={contaId} onChange={(e) => setContaId(e.target.value)}>
-              {contas.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nome} ({c.instituicao})
-                </option>
-              ))}
-            </select>
-            <button onClick={() => setCriandoConta(true)}>+ Nova conta</button>
-          </>
-        ) : (
-          <div className="form-conta">
-            <input placeholder="Nome (ex: Nubank corrente)" value={nomeConta} onChange={(e) => setNomeConta(e.target.value)} />
-            <input placeholder="Instituição" value={instituicao} onChange={(e) => setInstituicao(e.target.value)} />
-            <select value={tipo} onChange={(e) => setTipo(e.target.value as typeof tipo)}>
-              <option value="corrente">Conta corrente</option>
-              <option value="cartao_credito">Cartão de crédito</option>
-              <option value="poupanca">Poupança</option>
-            </select>
-            <button onClick={criarConta} disabled={!nomeConta}>
-              Salvar conta
+        <h2>1. Tipo de arquivo</h2>
+        <div className="alternador" role="radiogroup" aria-label="Tipo de arquivo" aria-required="true">
+          {(['conta', 'cartao'] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              role="radio"
+              aria-checked={tipoArquivo === t}
+              className={tipoArquivo === t ? 'ativo' : ''}
+              onClick={() => setTipoArquivo(t)}
+            >
+              {t === 'conta' ? 'Extrato de conta' : 'Fatura de cartão'}
             </button>
-            {contas.length > 0 && <button onClick={() => setCriandoConta(false)}>Cancelar</button>}
-          </div>
-        )}
+          ))}
+        </div>
+        {tipoArquivo === '' && <p className="dica">Obrigatório. Se escolher o arquivo antes, o tipo é sugerido pelo cabeçalho.</p>}
       </section>
 
       <section>
-        <h2>Arquivo</h2>
-        <input type="file" accept=".csv" onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} />
-        <button onClick={importar} disabled={!arquivo || !contaId || criandoConta}>
+        <h2>2. Arquivo</h2>
+        <input type="file" accept=".csv" onChange={(e) => escolherArquivo(e.target.files?.[0] ?? null)} />
+        {detectado === null && <p className="erro">Formato de CSV não reconhecido.</p>}
+        {detectado && !divergente && (
+          <p className="dica">Detectado: {ROTULO_TIPO_ARQUIVO[detectado]}.</p>
+        )}
+        {divergente && (
+          <p className="erro">
+            Você escolheu {ROTULO_TIPO_ARQUIVO[tipoArquivo as TipoArquivo]}, mas o arquivo parece ser{' '}
+            {ROTULO_TIPO_ARQUIVO[detectado!]}.{' '}
+            <button type="button" className="botao-link" onClick={() => setTipoArquivo(detectado!)}>
+              Trocar para {ROTULO_TIPO_ARQUIVO[detectado!]}
+            </button>
+          </p>
+        )}
+      </section>
+
+      {tipoArquivo !== '' && (
+        <section>
+          <h2>3. {tipoArquivo === 'cartao' ? 'Cartão' : 'Conta'}</h2>
+          {!criandoConta ? (
+            <div className="form-conta">
+              <select value={contaId} onChange={(e) => setContaId(e.target.value)}>
+                {contas.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nome} ({c.instituicao})
+                  </option>
+                ))}
+              </select>
+              <button type="button" className="botao-secundario" onClick={() => setCriandoConta(true)}>
+                + Novo {tipoArquivo === 'cartao' ? 'cartão' : 'conta'}
+              </button>
+            </div>
+          ) : (
+            <div className="form-conta">
+              <input
+                placeholder={tipoArquivo === 'cartao' ? 'Nome (ex: Nubank cartão)' : 'Nome (ex: Nubank corrente)'}
+                value={nomeConta}
+                onChange={(e) => setNomeConta(e.target.value)}
+              />
+              <input placeholder="Instituição" value={instituicao} onChange={(e) => setInstituicao(e.target.value)} />
+              {TIPOS_CONTA[tipoArquivo].length > 1 && (
+                <select value={tipoConta} onChange={(e) => setTipoConta(e.target.value as TipoConta)}>
+                  {TIPOS_CONTA[tipoArquivo].map((t) => (
+                    <option key={t.valor} value={t.valor}>
+                      {t.rotulo}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <button type="button" onClick={criarConta} disabled={!nomeConta.trim()}>
+                Salvar
+              </button>
+              {contas.length > 0 && (
+                <button type="button" className="botao-secundario" onClick={() => setCriandoConta(false)}>
+                  Cancelar
+                </button>
+              )}
+            </div>
+          )}
+
+          {tipoArquivo === 'cartao' && (
+            <div className="campo-vencimento">
+              <label>
+                Vencimento da fatura
+                <input type="date" value={vencimento} onChange={(e) => setVencimento(e.target.value)} required />
+              </label>
+              <p className="dica">
+                As compras aparecem na data em que foram feitas, mas o total só sai do caixa no mês do vencimento.
+                O Nubank já coloca essa data no nome do arquivo.
+              </p>
+            </div>
+          )}
+        </section>
+      )}
+
+      <section className="acao-importar">
+        <button type="button" onClick={importar} disabled={!podeImportar}>
           Importar
         </button>
-        {status && <p>{status}</p>}
+        {status && <p className={status.tipo === 'erro' ? 'erro' : status.tipo === 'ok' ? 'positivo' : 'dica'}>{status.texto}</p>}
       </section>
     </main>
   )

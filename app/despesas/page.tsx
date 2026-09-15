@@ -24,7 +24,7 @@ export default async function Despesas({ searchParams }: { searchParams: Promise
     limitesDoMes(mes),
   ])
 
-  const { porCategoria, semCategoria, ignoradas, totalGeralCentavos } = agruparPorCategoria(linhas, categoriasDespesa)
+  const { porCategoria, semCategoria, ignoradas, totalGeralCentavos, totalCartaoCentavos } = agruparPorCategoria(linhas, categoriasDespesa)
 
   return (
     <main>
@@ -35,7 +35,8 @@ export default async function Despesas({ searchParams }: { searchParams: Promise
         <div>
           <h1>Despesas</h1>
           <p className="sub">
-            {rotuloMes(mes, true)} · {formatarCentavos(totalGeralCentavos)} no total
+            {rotuloMes(mes, true)} · {formatarCentavos(totalGeralCentavos)} gastos
+            {totalCartaoCentavos > 0 && ` (${formatarCentavos(totalCartaoCentavos)} no cartão, pagos na fatura)`}
             {semCategoria.length > 0 &&
               ` — ${semCategoria.length} transaç${semCategoria.length === 1 ? 'ão' : 'ões'} sem categoria`}
           </p>
@@ -66,6 +67,7 @@ export default async function Despesas({ searchParams }: { searchParams: Promise
                     <td>{new Date(l.data + 'T00:00:00').toLocaleDateString('pt-BR')}</td>
                     <td className="descricao">
                       <span className="ponto-atencao" /> {l.descricaoOriginal}
+                      {l.noCartao && <span className="etiqueta etiqueta-cartao">cartão</span>}
                     </td>
                     <td className="negativo">{formatarCentavos(l.valorCentavos)}</td>
                     <td>
@@ -92,6 +94,7 @@ export default async function Despesas({ searchParams }: { searchParams: Promise
 
       <section>
         <h2>Orçamento de {rotuloMes(mes)}</h2>
+        <p className="dica">Conta o que foi gasto no mês, no débito e no cartão — mesmo o que só será pago na fatura seguinte.</p>
         <div className="medidores">
           {porCategoria
             .filter((p) => {
@@ -107,6 +110,7 @@ export default async function Despesas({ searchParams }: { searchParams: Promise
                   nome={p.categoria.nome}
                   corVar={corDaCategoria(p.categoria.corSlot)}
                   gastoCentavos={p.totalCentavos}
+                  cartaoCentavos={p.cartaoCentavos}
                   limiteCentavos={limite?.limiteCentavos ?? null}
                   definidoEm={limite?.definidoEm ?? null}
                   mes={mes}
@@ -135,7 +139,10 @@ export default async function Despesas({ searchParams }: { searchParams: Promise
                     {p.transacoes.map((t) => (
                       <tr key={t.id}>
                         <td>{new Date(t.data + 'T00:00:00').toLocaleDateString('pt-BR')}</td>
-                        <td className="descricao">{t.descricaoOriginal}</td>
+                        <td className="descricao">
+                          {t.descricaoOriginal}
+                          {t.noCartao && <span className="etiqueta etiqueta-cartao">cartão</span>}
+                        </td>
                         <td>{t.contaNome}</td>
                         <td className="negativo">{formatarCentavos(t.valorCentavos)}</td>
                         <td>

@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, primaryKey } from 'drizzle-orm/sqlite-core'
+import { sqliteTable, text, integer, primaryKey, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 /**
  * Dinheiro sempre em centavos (RN-120). Datas de calendário como texto ISO
@@ -24,6 +24,22 @@ export const importacao = sqliteTable('importacao', {
 })
 
 /**
+ * Fatura de cartão de crédito (D20). Agrupa as compras que são pagas juntas no
+ * `vencimento` — é nessa data que o dinheiro sai do caixa, não na data da compra.
+ */
+export const fatura = sqliteTable(
+  'fatura',
+  {
+    id: text('id').primaryKey(),
+    contaId: text('conta_id').notNull().references(() => conta.id),
+    /** 'YYYY-MM-DD' — o mês do vencimento é o mês em que a fatura entra como despesa de caixa. */
+    vencimento: text('vencimento').notNull(),
+    criadaEm: integer('criada_em', { mode: 'timestamp' }).notNull(),
+  },
+  (t) => ({ unica: uniqueIndex('fatura_conta_vencimento').on(t.contaId, t.vencimento) })
+)
+
+/**
  * Camada bruta. Linhas de `origem = 'importacao'` só são escritas pelo upload de
  * CSV e nunca editadas à mão (RN-030). Linhas `origem = 'manual'` são lançamentos
  * de dinheiro físico (D16): cada uma tem sua própria `importacao` como trilha de
@@ -39,6 +55,11 @@ export const transacao = sqliteTable('transacao', {
   descricaoOriginal: text('descricao_original').notNull(),
   payloadBruto: text('payload_bruto').notNull(),
   origem: text('origem', { enum: ['importacao', 'manual'] }).notNull().default('importacao'),
+  /**
+   * Só compras de cartão de crédito: a fatura em que a compra será paga (D20).
+   * `data` continua sendo a data real da compra.
+   */
+  faturaId: text('fatura_id').references(() => fatura.id),
   criadaEm: integer('criada_em', { mode: 'timestamp' }).notNull(),
 })
 

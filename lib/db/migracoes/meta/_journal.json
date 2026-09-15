@@ -22,6 +22,13 @@
       "when": 1789513300000,
       "tag": "0002_dinheiro_categorias_periodo",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1789513467313,
+      "tag": "0003_cartao_fatura",
+      "breakpoints": true
     }
   ]
 }

@@ -21,6 +21,10 @@
 | D17 | Excluir categoria = desativar | Histórico não pode perder a categoria que já tinha | 15/09/26 |
 | D18 | Período = mês cheio; orçamento por mês (`orcamento_mensal`), herdando o limite do último mês definido | Gasto de um mês não pode consumir a meta do outro; e não precisa redigitar limite todo mês | 15/09/26 |
 | D19 | Categoria neutra não conta como receita/despesa | Saque + entrada em dinheiro físico, transferências e investimentos não são gasto | 15/09/26 |
+| D20 | Compra no cartão mantém a data real, mas sai do caixa no vencimento da fatura (`fatura`, `transacao.fatura_id`) | Compra de janeiro é paga em fevereiro; o dashboard tem que mostrar quando o dinheiro sai de fato | 15/09/26 |
+| D21 | Pagamento de fatura (na conta e no CSV do cartão) vira categoria neutra automaticamente | Sem isso a fatura conta duas vezes: pelas compras e pelo débito do pagamento | 15/09/26 |
+| D22 | Orçamento conta o consumo do mês (débito + cartão), com a parte do cartão destacada | A meta tem que avisar que estourou quando o gasto acontece, não um mês depois | 15/09/26 |
+| D23 | Tipo do CSV é escolhido pelo usuário e conferido pelo cabeçalho | Evita importar fatura como extrato (e o contrário), que bagunçaria caixa e dedup | 15/09/26 |
 
 ---
 

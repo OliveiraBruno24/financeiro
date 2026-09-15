@@ -9,11 +9,16 @@ export type LinhaDespesa = {
   valorCentavos: number
   descricaoOriginal: string
   contaNome: string
+  noCartao: boolean
   categoriaId: string | null
   categoriaTipo: 'despesa' | 'receita' | 'neutra' | null
   ignorada: boolean
 }
 
+/**
+ * Visão de CONSUMO — quando o gasto aconteceu (D22). Compra no cartão entra na data
+ * da compra, mesmo sendo paga só na fatura do mês seguinte. É a base do orçamento.
+ */
 export async function buscarDespesas(mes: Mes): Promise<LinhaDespesa[]> {
   const { inicio, fim } = intervaloDoMes(mes)
   const linhas = await db
@@ -23,6 +28,7 @@ export async function buscarDespesas(mes: Mes): Promise<LinhaDespesa[]> {
       valorCentavos: transacao.valorCentavos,
       descricaoOriginal: transacao.descricaoOriginal,
       contaNome: conta.nome,
+      contaTipo: conta.tipo,
       categoriaId: transacaoOverride.categoriaId,
       categoriaTipo: categoria.tipo,
       ignorada: transacaoOverride.ignorada,
@@ -34,7 +40,7 @@ export async function buscarDespesas(mes: Mes): Promise<LinhaDespesa[]> {
     .where(and(lt(transacao.valorCentavos, 0), gte(transacao.data, inicio), lt(transacao.data, fim)))
     .orderBy(transacao.data)
 
-  return linhas.map((l) => ({ ...l, ignorada: l.ignorada ?? false }))
+  return linhas.map(({ contaTipo, ...l }) => ({ ...l, noCartao: contaTipo === 'cartao_credito', ignorada: l.ignorada ?? false }))
 }
 
 /** Inclui categorias desativadas: transações antigas continuam agrupadas nelas. */
@@ -54,10 +60,12 @@ export function agruparPorCategoria(
   const porCategoria = categorias.map((cat) => {
     const doCategoria = consideradas.filter((l) => l.categoriaId === cat.id)
     const totalCentavos = doCategoria.reduce((soma, l) => soma + Math.abs(l.valorCentavos), 0)
-    return { categoria: cat, transacoes: doCategoria, totalCentavos }
+    const cartaoCentavos = doCategoria.filter((l) => l.noCartao).reduce((soma, l) => soma + Math.abs(l.valorCentavos), 0)
+    return { categoria: cat, transacoes: doCategoria, totalCentavos, cartaoCentavos }
   })
 
   const totalGeralCentavos = consideradas.reduce((soma, l) => soma + Math.abs(l.valorCentavos), 0)
+  const totalCartaoCentavos = consideradas.filter((l) => l.noCartao).reduce((soma, l) => soma + Math.abs(l.valorCentavos), 0)
 
-  return { porCategoria, semCategoria, ignoradas, totalGeralCentavos }
+  return { porCategoria, semCategoria, ignoradas, totalGeralCentavos, totalCartaoCentavos }
 }

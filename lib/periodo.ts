@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { transacao } from '@/lib/db/schema'
+import { fatura, transacao } from '@/lib/db/schema'
 import { mesAtual, mesValido, type Mes } from '@/lib/mes'
 
 export * from '@/lib/mes'
@@ -10,7 +10,11 @@ export async function listarMeses(): Promise<Mes[]> {
   const linhas = await db
     .selectDistinct({ mes: sql<string>`substr(${transacao.data}, 1, 7)` })
     .from(transacao)
-  const meses = new Set(linhas.map((l) => l.mes))
+  // Mês do vencimento de fatura também é mês com movimento (a fatura sai do caixa ali).
+  const vencimentos = await db
+    .selectDistinct({ mes: sql<string>`substr(${fatura.vencimento}, 1, 7)` })
+    .from(fatura)
+  const meses = new Set([...linhas, ...vencimentos].map((l) => l.mes))
   meses.add(mesAtual())
   return [...meses].sort().reverse()
 }
@@ -31,6 +35,12 @@ export async function resolverMes(parametro: string | string[] | undefined) {
     .select({ n: sql<number>`count(*)` })
     .from(transacao)
     .where(sql`substr(${transacao.data}, 1, 7) = ${atual}`)
-  const mes = comDados[0].n > 0 ? atual : (meses.find((m) => m !== atual) ?? atual)
+  const faturasNoMes = await db
+    .select({ n: sql<number>`count(*)` })
+    .from(fatura)
+    .where(sql`substr(${fatura.vencimento}, 1, 7) = ${atual}`)
+  const temDados = comDados[0].n > 0 || faturasNoMes[0].n > 0
+  // Sem dado no mês atual: o mais recente que não está no futuro.
+  const mes = temDados ? atual : (meses.find((m) => m < atual) ?? meses.find((m) => m !== atual) ?? atual)
   return { mes, meses }
 }
