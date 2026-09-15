@@ -2,7 +2,7 @@
 
 > Este arquivo é a memória de contexto do projeto. Qualquer sessão nova do Claude
 > deve ler este arquivo primeiro, depois `docs/README.md`.
-> Última atualização: 2026-09-15
+> Última atualização: 2026-09-15 (dinheiro físico, categorias, períodos)
 
 ## Quem é quem
 
@@ -34,6 +34,12 @@ CSV importados manualmente** (não mais Open Finance — ver D11), com:
 | D11 | **Abandonado o Open Finance/Pluggy.** Credenciais pessoais ficaram em status Trial (só Sandbox); sair disso exige due diligence de empresa/representante legal — fluxo de plataforma B2B, incompatível com projeto pessoal. Pivô para **importação manual de CSV**. Ver `docs/10` para o detalhe e `docs/07` (histórico, não implementar). |
 | D12 | Banco de dados = **SQLite local** (arquivo `data/cofre.db`, fora do git), não Postgres. Sem Open Finance não há mais motivo pra hospedar na nuvem desde já. |
 | D13 | Importação = **upload manual de CSV pela tela** (`/importar`). O `Identificador` que o Nubank inclui no CSV é a chave de dedup. |
+| D14 | Categoria tem **corSlot** (índice fixo 1-8 na paleta categórica do design system), não cor crua — mantém claro/escuro consistentes. Cada `tipo` de categoria (despesa/receita/neutra) é seu próprio contexto de gráfico, slots não competem entre grupos. |
+| D15 | Orçamento por categoria: gráfico geral é **barra horizontal**, não pizza — a skill de dataviz do projeto deprioriza pizza/donut para part-to-whole; o usuário tinha sugerido pizza como aceitável ("pode ser"), mantido como troca consciente. |
+| D16 | **Dinheiro físico** = conta de tipo `dinheiro` ("Dinheiro físico", criada no 1º lançamento), alimentada só por lançamento manual (`transacao.origem = 'manual'`). Cada lançamento ganha sua própria `importacao` ("Lançamento manual") como trilha — evita tornar `importacao_id` anulável (rebuild de tabela no SQLite com FK ligada). Só `origem = 'manual'` pode ser excluída. |
+| D17 | "Excluir" categoria = **desativar** (`categoria.ativa = false`). Some das listas de escolha, mas o histórico continua com ela. Não existe DELETE de categoria. |
+| D18 | **Período = mês cheio** (01 ao último dia), escolhido por abas `?mes=YYYY-MM`; tudo na tela recalcula pro mês. Orçamento vive em `orcamento_mensal (categoria_id, mes)`: o limite vale a partir do mês em que foi definido até o próximo registro, mas o **gasto comparado é só o do mês**. `categoria.limite_centavos` foi migrado pra lá e removido. |
+| D19 | Categoria `neutra` (transferência, investimento, saque → dinheiro físico) **não conta** em receitas/despesas. Saque do banco + entrada em dinheiro físico, ambos como "Transferência entre contas", não duplicam nada. |
 
 ## Estado atual
 
@@ -43,9 +49,13 @@ CSV importados manualmente** (não mais Open Finance — ver D11), com:
 - [x] Importador do CSV de **conta corrente do Nubank** (`Data,Valor,Identificador,Descrição`), com dedup
 - [x] Upload pela tela (`/importar`) + criação de conta inline
 - [x] Dashboard com totais (receitas/despesas/resultado) + extrato editável (categoria, ignorar)
+- [x] Tela `/despesas`: transações sem categoria com indicador visual, gráfico de barras por categoria, medidor de orçamento por categoria (editável), detalhe agrupado
 - [ ] Importador do CSV de **cartão de crédito** do Nubank
 - [ ] Importador do **Santander**
-- [ ] Filtro do extrato por período
+- [x] Período por mês (abas) em dashboard e despesas; orçamento por mês (D18)
+- [x] Tela `/categorias`: criar, editar (nome/tipo/cor), desativar/reativar (D17)
+- [x] Lançamento de dinheiro físico (entrada/saída) + saldo da carteira (D16)
+- [x] Painel flutuante de ignoradas em `/despesas`, com resgate em lote
 - [ ] Autenticação (o painel roda local, sem login ainda)
 - [ ] Regras de categorização automática (`regra_categoria`) — hoje a categoria é só manual por linha
 
@@ -57,6 +67,8 @@ CSV importados manualmente** (não mais Open Finance — ver D11), com:
 - Regras de negócio são numeradas `RN-XXX` em `docs/02-REGRAS-DE-NEGOCIO.md`. A seção B (conexão bancária) está obsoleta (D11); o resto ainda vale como referência.
 - **Fonte de verdade do schema real é `lib/db/schema.ts`**, não o doc 04 (que descreve o modelo Pluggy/Postgres pré-pivô).
 - Extratos CSV reais (pasta `extratoBank/`) e o banco (`data/`) nunca vão pro git — já no `.gitignore`. Contêm dado financeiro real (nomes, CPFs parciais, números de conta de terceiros em Pix).
+- Toda query de tela recebe o `mes` e filtra `data >= 'YYYY-MM-01' AND data < próximo mês`.
+- Migração nova do drizzle-kit: conferir se o `when` no `_journal.json` é maior que o da anterior (a 0001 tem `when` no futuro; se for menor, o migrator pula a migração em silêncio).
 - Nunca commitar segredos. Só variável de ambiente (`.env.local`, fora do git).
 
 ## Estrutura
@@ -66,16 +78,27 @@ financeiro/
 ├── CLAUDE.md                    ← você está aqui
 ├── app/
 │   ├── page.tsx                   dashboard + extrato
+│   ├── despesas/page.tsx          despesas do mês: gráfico, orçamento, detalhe, painel de ignoradas
+│   ├── categorias/page.tsx        gerenciar categorias
 │   ├── importar/page.tsx          upload de CSV
 │   └── api/
+│       ├── categorias/            POST criar · [id] PATCH editar/ativar/desativar
 │       ├── contas/route.ts
+│       ├── dinheiro/route.ts      lançamento manual de dinheiro físico
 │       ├── importar/route.ts
-│       └── transacoes/[id]/override/route.ts
-├── components/LinhaTransacao.tsx  edição inline de categoria/ignorar
+│       ├── orcamentos/route.ts    PUT limite da categoria a partir de um mês
+│       └── transacoes/
+│           ├── [id]/route.ts          DELETE (só origem manual)
+│           ├── [id]/override/route.ts upsert parcial da camada humana
+│           └── resgatar/route.ts      tira várias do "ignorar"
+├── components/                    LinhaTransacao, SeletorMes, PainelIgnoradas, LancamentoDinheiro, GerenciarCategorias, …
 ├── lib/
 │   ├── db/                        schema Drizzle + conexão SQLite
 │   ├── importadores/              um parser por formato de CSV (hoje só Nubank conta)
-│   └── extrato.ts                 query + cálculo de totais
+│   ├── mes.ts                     helpers puros de período (seguro em client)
+│   ├── periodo.ts                 meses com dado + mês selecionado (servidor)
+│   ├── orcamento.ts               limite vigente por categoria no mês
+│   ├── despesas.ts / extrato.ts   queries por mês + totais
 ├── scripts/migrar.ts              roda migrações + semeia categorias padrão
 └── docs/
     ├── README.md                  índice

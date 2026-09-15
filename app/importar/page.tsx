@@ -19,7 +19,9 @@ export default function Importar() {
   useEffect(() => {
     fetch('/api/contas')
       .then((r) => r.json())
-      .then((c: Conta[]) => {
+      .then((todas: Conta[]) => {
+        // Dinheiro físico é só lançamento manual, não recebe CSV.
+        const c = todas.filter((conta) => conta.tipo !== 'dinheiro')
         setContas(c)
         if (c.length > 0) setContaId(c[0].id)
         else setCriandoConta(true)

@@ -1,28 +1,31 @@
+import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { transacaoOverride } from '@/lib/db/schema'
 
-/** Camada humana (RN-031): upsert, nunca escrita pela importação. */
+/**
+ * Camada humana (RN-031): upsert, nunca escrita pela importação.
+ * Só os campos enviados mudam — trocar a categoria não apaga a observação, etc.
+ */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const { categoriaId, ignorada, observacao } = (await req.json()) as {
+  const corpo = (await req.json()) as {
     categoriaId?: string | null
     ignorada?: boolean
     observacao?: string | null
   }
 
+  const [atual] = await db.select().from(transacaoOverride).where(eq(transacaoOverride.transacaoId, id))
+  const valores = {
+    categoriaId: 'categoriaId' in corpo ? (corpo.categoriaId ?? null) : (atual?.categoriaId ?? null),
+    ignorada: 'ignorada' in corpo ? Boolean(corpo.ignorada) : (atual?.ignorada ?? false),
+    observacao: 'observacao' in corpo ? (corpo.observacao ?? null) : (atual?.observacao ?? null),
+    editadaEm: new Date(),
+  }
+
   await db
     .insert(transacaoOverride)
-    .values({
-      transacaoId: id,
-      categoriaId: categoriaId ?? null,
-      ignorada: ignorada ?? false,
-      observacao: observacao ?? null,
-      editadaEm: new Date(),
-    })
-    .onConflictDoUpdate({
-      target: transacaoOverride.transacaoId,
-      set: { categoriaId: categoriaId ?? null, ignorada: ignorada ?? false, observacao: observacao ?? null, editadaEm: new Date() },
-    })
+    .values({ transacaoId: id, ...valores })
+    .onConflictDoUpdate({ target: transacaoOverride.transacaoId, set: valores })
 
   return Response.json({ ok: true })
 }

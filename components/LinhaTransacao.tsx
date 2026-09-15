@@ -3,27 +3,38 @@
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 
-type Categoria = { id: string; nome: string; cor: string }
+type Categoria = { id: string; nome: string; ativa: boolean }
 
 type Props = {
   id: string
   categoriaIdAtual: string | null
   ignoradaAtual: boolean
   categorias: Categoria[]
+  /** Lançamento manual (dinheiro físico) pode ser excluído; importado não. */
+  podeExcluir?: boolean
 }
 
-export default function LinhaTransacao({ id, categoriaIdAtual, ignoradaAtual, categorias }: Props) {
+export default function LinhaTransacao({ id, categoriaIdAtual, ignoradaAtual, categorias, podeExcluir }: Props) {
   const router = useRouter()
   const [pendente, iniciarTransicao] = useTransition()
   const [categoriaId, setCategoriaId] = useState(categoriaIdAtual ?? '')
   const [ignorada, setIgnorada] = useState(ignoradaAtual)
+  const [confirmandoExclusao, setConfirmandoExclusao] = useState(false)
 
-  async function salvar(proximaCategoriaId: string, proximaIgnorada: boolean) {
+  // Desativada some da lista — a não ser que seja a categoria que a transação já tem.
+  const opcoes = categorias.filter((c) => c.ativa || c.id === categoriaId)
+
+  async function salvar(corpo: { categoriaId?: string | null; ignorada?: boolean }) {
     await fetch(`/api/transacoes/${id}/override`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ categoriaId: proximaCategoriaId || null, ignorada: proximaIgnorada }),
+      body: JSON.stringify(corpo),
     })
+    iniciarTransicao(() => router.refresh())
+  }
+
+  async function excluir() {
+    await fetch(`/api/transacoes/${id}`, { method: 'DELETE' })
     iniciarTransicao(() => router.refresh())
   }
 
@@ -33,27 +44,58 @@ export default function LinhaTransacao({ id, categoriaIdAtual, ignoradaAtual, ca
         value={categoriaId}
         onChange={(e) => {
           setCategoriaId(e.target.value)
-          salvar(e.target.value, ignorada)
+          salvar({ categoriaId: e.target.value || null })
         }}
       >
         <option value="">Sem categoria</option>
-        {categorias.map((c) => (
+        {opcoes.map((c) => (
           <option key={c.id} value={c.id}>
             {c.nome}
+            {c.ativa ? '' : ' (desativada)'}
           </option>
         ))}
       </select>
+      {categoriaId && (
+        <button
+          type="button"
+          className="botao-remover"
+          title="Remover categoria"
+          aria-label="Remover categoria"
+          disabled={pendente}
+          onClick={() => {
+            setCategoriaId('')
+            salvar({ categoriaId: null })
+          }}
+        >
+          ×
+        </button>
+      )}
       <label>
         <input
           type="checkbox"
           checked={ignorada}
           onChange={(e) => {
             setIgnorada(e.target.checked)
-            salvar(categoriaId, e.target.checked)
+            salvar({ ignorada: e.target.checked })
           }}
         />
         Ignorar
       </label>
+      {podeExcluir &&
+        (confirmandoExclusao ? (
+          <span className="confirmar-exclusao">
+            <button type="button" className="botao-perigo" onClick={excluir} disabled={pendente}>
+              Excluir
+            </button>
+            <button type="button" className="botao-secundario" onClick={() => setConfirmandoExclusao(false)}>
+              Cancelar
+            </button>
+          </span>
+        ) : (
+          <button type="button" className="botao-link" onClick={() => setConfirmandoExclusao(true)}>
+            Excluir
+          </button>
+        ))}
     </div>
   )
 }

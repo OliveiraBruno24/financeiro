@@ -1,23 +1,30 @@
 import { config } from 'dotenv'
 config({ path: '.env.local' })
 
+import { eq } from 'drizzle-orm'
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import { db } from '../lib/db'
 import { categoria } from '../lib/db/schema'
 import { randomUUID } from 'node:crypto'
 
-const CATEGORIAS_PADRAO: { nome: string; tipo: 'despesa' | 'receita' | 'neutra'; cor: string }[] = [
-  { nome: 'Alimentação', tipo: 'despesa', cor: '#f97316' },
-  { nome: 'Transporte', tipo: 'despesa', cor: '#3b82f6' },
-  { nome: 'Moradia', tipo: 'despesa', cor: '#8b5cf6' },
-  { nome: 'Contas e utilidades', tipo: 'despesa', cor: '#ef4444' },
-  { nome: 'Saúde', tipo: 'despesa', cor: '#22c55e' },
-  { nome: 'Lazer', tipo: 'despesa', cor: '#ec4899' },
-  { nome: 'Compras', tipo: 'despesa', cor: '#eab308' },
-  { nome: 'Investimento', tipo: 'neutra', cor: '#14b8a6' },
-  { nome: 'Transferência entre contas', tipo: 'neutra', cor: '#94a3b8' },
-  { nome: 'Salário', tipo: 'receita', cor: '#16a34a' },
-  { nome: 'Outras receitas', tipo: 'receita', cor: '#65a30d' },
+/**
+ * corSlot é a posição fixa (1-8) na paleta categórica do design system — nunca
+ * a cor crua, pra claro/escuro ficarem consistentes (ver skill de dataviz).
+ * O slot é único só DENTRO de cada `tipo`: cada grupo (despesa/receita/neutra)
+ * é o contexto de um gráfico categórico próprio, não compete com os outros.
+ */
+const CATEGORIAS_PADRAO: { nome: string; tipo: 'despesa' | 'receita' | 'neutra'; corSlot: number }[] = [
+  { nome: 'Alimentação', tipo: 'despesa', corSlot: 1 },
+  { nome: 'Transporte', tipo: 'despesa', corSlot: 2 },
+  { nome: 'Moradia', tipo: 'despesa', corSlot: 3 },
+  { nome: 'Contas e utilidades', tipo: 'despesa', corSlot: 4 },
+  { nome: 'Saúde', tipo: 'despesa', corSlot: 5 },
+  { nome: 'Lazer', tipo: 'despesa', corSlot: 6 },
+  { nome: 'Compras', tipo: 'despesa', corSlot: 7 },
+  { nome: 'Investimento', tipo: 'neutra', corSlot: 1 },
+  { nome: 'Transferência entre contas', tipo: 'neutra', corSlot: 2 },
+  { nome: 'Salário', tipo: 'receita', corSlot: 1 },
+  { nome: 'Outras receitas', tipo: 'receita', corSlot: 2 },
 ]
 
 async function main() {
@@ -25,9 +32,17 @@ async function main() {
   migrate(db, { migrationsFolder: './lib/db/migracoes' })
 
   const existentes = await db.select().from(categoria)
-  if (existentes.length === 0) {
-    console.log('Semeando categorias padrão...')
-    await db.insert(categoria).values(CATEGORIAS_PADRAO.map((c) => ({ id: randomUUID(), ...c })))
+  const porNome = new Map(existentes.map((c) => [c.nome, c]))
+
+  for (const padrao of CATEGORIAS_PADRAO) {
+    const atual = porNome.get(padrao.nome)
+    if (!atual) {
+      console.log(`Criando categoria "${padrao.nome}"...`)
+      await db.insert(categoria).values({ id: randomUUID(), ...padrao })
+    } else if (atual.corSlot !== padrao.corSlot) {
+      // Backfill: categoria já existia de antes do corSlot existir no schema.
+      await db.update(categoria).set({ corSlot: padrao.corSlot }).where(eq(categoria.id, atual.id))
+    }
   }
 
   console.log('Banco pronto em', process.env.DATABASE_URL)

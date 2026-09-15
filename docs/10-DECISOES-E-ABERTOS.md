@@ -17,6 +17,10 @@
 | D11 | **Abandonado o Open Finance/Pluggy. Pivô para importação manual de CSV.** | As credenciais pessoais (`dashboard.pluggy.ai`) vieram em status **Trial**, restrito a conectores Sandbox (`TRIAL_CLIENT_ITEM_CREATE_NOT_ALLOWED`). Sair do Trial exige due diligence de **empresa e representante legal** — fluxo de plataforma B2B, incompatível com projeto pessoal. O Meu Pluggy (app de consumidor) funciona para o Bruno olhar os próprios extratos, mas usa credenciais internas da Pluggy, não as credenciais pessoais da API — não dá pra automatizar por ali. | 15/09/26 |
 | D12 | Banco de dados: **SQLite local**, não Postgres/Neon | Sem Open Finance não há mais motivo pra hospedar na nuvem desde já; zero custo e zero configuração para uso pessoal na própria máquina. Fácil migrar pra Postgres depois se um dia precisar acessar de fora do localhost. | 15/09/26 |
 | D13 | Importação de extrato é **upload manual de CSV pela tela**, não sync automático | Não existe mais conexão bancária ativa; o usuário exporta o extrato no app do banco e sobe pelo painel. O `Identificador` que o Nubank já inclui no CSV vira a chave de dedup (papel que era do `pluggy_transaction_id`). | 15/09/26 |
+| D16 | Dinheiro físico = conta `dinheiro` com lançamentos manuais (`transacao.origem = 'manual'`), cada um com sua `importacao` de trilha | Dinheiro em espécie não aparece em extrato; manter `importacao_id` NOT NULL evita rebuild arriscado da tabela no SQLite | 15/09/26 |
+| D17 | Excluir categoria = desativar | Histórico não pode perder a categoria que já tinha | 15/09/26 |
+| D18 | Período = mês cheio; orçamento por mês (`orcamento_mensal`), herdando o limite do último mês definido | Gasto de um mês não pode consumir a meta do outro; e não precisa redigitar limite todo mês | 15/09/26 |
+| D19 | Categoria neutra não conta como receita/despesa | Saque + entrada em dinheiro físico, transferências e investimentos não são gasto | 15/09/26 |
 
 ---
 

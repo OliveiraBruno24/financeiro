@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core'
+import { sqliteTable, text, integer, primaryKey } from 'drizzle-orm/sqlite-core'
 
 /**
  * Dinheiro sempre em centavos (RN-120). Datas de calendário como texto ISO
@@ -9,7 +9,8 @@ export const conta = sqliteTable('conta', {
   id: text('id').primaryKey(),
   nome: text('nome').notNull(),
   instituicao: text('instituicao').notNull(),
-  tipo: text('tipo', { enum: ['corrente', 'cartao_credito', 'poupanca'] }).notNull(),
+  /** 'dinheiro' = carteira de dinheiro físico, alimentada só por lançamento manual (D16). */
+  tipo: text('tipo', { enum: ['corrente', 'cartao_credito', 'poupanca', 'dinheiro'] }).notNull(),
   criadaEm: integer('criada_em', { mode: 'timestamp' }).notNull(),
 })
 
@@ -22,7 +23,12 @@ export const importacao = sqliteTable('importacao', {
   importadaEm: integer('importada_em', { mode: 'timestamp' }).notNull(),
 })
 
-/** Camada bruta — só escrita pela importação de CSV. Nunca editada à mão (RN-030). */
+/**
+ * Camada bruta. Linhas de `origem = 'importacao'` só são escritas pelo upload de
+ * CSV e nunca editadas à mão (RN-030). Linhas `origem = 'manual'` são lançamentos
+ * de dinheiro físico (D16): cada uma tem sua própria `importacao` como trilha de
+ * auditoria e é a única que pode ser excluída pela tela.
+ */
 export const transacao = sqliteTable('transacao', {
   id: text('id').primaryKey(),
   contaId: text('conta_id').notNull().references(() => conta.id),
@@ -32,6 +38,7 @@ export const transacao = sqliteTable('transacao', {
   valorCentavos: integer('valor_centavos').notNull(),
   descricaoOriginal: text('descricao_original').notNull(),
   payloadBruto: text('payload_bruto').notNull(),
+  origem: text('origem', { enum: ['importacao', 'manual'] }).notNull().default('importacao'),
   criadaEm: integer('criada_em', { mode: 'timestamp' }).notNull(),
 })
 
@@ -39,8 +46,31 @@ export const categoria = sqliteTable('categoria', {
   id: text('id').primaryKey(),
   nome: text('nome').notNull(),
   tipo: text('tipo', { enum: ['despesa', 'receita', 'neutra'] }).notNull(),
-  cor: text('cor').notNull(),
+  /** Índice fixo (1-8) na paleta categórica — nunca a cor crua, pra manter claro/escuro consistentes. */
+  corSlot: integer('cor_slot'),
+  /**
+   * "Excluir" categoria = desativar (D17). Some das listas de escolha, mas as
+   * transações que já usam a categoria continuam com ela.
+   */
+  ativa: integer('ativa', { mode: 'boolean' }).notNull().default(true),
 })
+
+/**
+ * Limite de gasto por categoria e por mês (D18). Vale a partir de `mes` até o
+ * próximo registro da mesma categoria — assim não precisa redigitar todo mês,
+ * mas o consumo é sempre contado só dentro do mês. `limiteCentavos` nulo =
+ * "sem limite a partir deste mês".
+ */
+export const orcamentoMensal = sqliteTable(
+  'orcamento_mensal',
+  {
+    categoriaId: text('categoria_id').notNull().references(() => categoria.id),
+    /** 'YYYY-MM' */
+    mes: text('mes').notNull(),
+    limiteCentavos: integer('limite_centavos'),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.categoriaId, t.mes] }) })
+)
 
 /** Camada humana — nunca sobrescrita por uma reimportação (RN-031). */
 export const transacaoOverride = sqliteTable('transacao_override', {
