@@ -61,6 +61,13 @@ export default function Importar() {
       setDetectado(undefined)
       return
     }
+    // .xlsx é binário — não dá pra espiar o cabeçalho como no CSV. O servidor
+    // ainda confere o conteúdo de verdade no envio; aqui só não bloqueia.
+    if (f.name.toLowerCase().endsWith('.xlsx')) {
+      setDetectado(undefined)
+      if (tipoArquivo === 'cartao') setVencimento((v) => v || vencimentoDoNomeArquivo(f.name) || '')
+      return
+    }
     const formato = detectarFormato(await f.slice(0, 2048).text())
     setDetectado(formato?.tipo ?? null)
     // Se o usuário ainda não escolheu, sugere o que foi detectado.
@@ -121,7 +128,7 @@ export default function Importar() {
       <p>
         <Link href="/">← Dashboard</Link>
       </p>
-      <h1>Importar CSV</h1>
+      <h1>Importar CSV ou XLSX</h1>
       <p className="sub">Extrato de conta ou fatura de cartão de crédito do Nubank.</p>
 
       <section>
@@ -145,10 +152,13 @@ export default function Importar() {
 
       <section>
         <h2>2. Arquivo</h2>
-        <input type="file" accept=".csv" onChange={(e) => escolherArquivo(e.target.files?.[0] ?? null)} />
+        <input type="file" accept=".csv,.xlsx" onChange={(e) => escolherArquivo(e.target.files?.[0] ?? null)} />
         {detectado === null && <p className="erro">Formato de CSV não reconhecido.</p>}
         {detectado && !divergente && (
           <p className="dica">Detectado: {ROTULO_TIPO_ARQUIVO[detectado]}.</p>
+        )}
+        {arquivo?.name.toLowerCase().endsWith('.xlsx') && (
+          <p className="dica">Arquivo .xlsx — confirme o tipo acima, a detecção automática só olha o CSV.</p>
         )}
         {divergente && (
           <p className="erro">

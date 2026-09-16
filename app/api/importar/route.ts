@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { categoria, conta, fatura, importacao, transacao, transacaoOverride } from '@/lib/db/schema'
 import { parseNubankConta } from '@/lib/importadores/nubank-conta'
 import { parseNubankCartao } from '@/lib/importadores/nubank-cartao'
+import { converterXlsxParaCsv } from '@/lib/importadores/xlsx'
 import { detectarFormato, ROTULO_TIPO_ARQUIVO, type TipoArquivo } from '@/lib/importadores/detectar'
 import { categoriaAutomatica } from '@/lib/regras'
 
@@ -30,11 +31,18 @@ export async function POST(req: Request) {
     return erro('escolha se o arquivo é extrato de conta ou fatura de cartão')
   }
 
-  const texto = await arquivo.text()
+  let texto: string
+  try {
+    texto = arquivo.name.toLowerCase().endsWith('.xlsx')
+      ? await converterXlsxParaCsv(await arquivo.arrayBuffer())
+      : await arquivo.text()
+  } catch (e) {
+    return erro(e instanceof Error ? e.message : 'não foi possível ler o arquivo xlsx')
+  }
 
   // O usuário diz o tipo, o sistema confere pelo cabeçalho — os dois têm que bater.
   const formato = detectarFormato(texto)
-  if (!formato) return erro('formato de CSV não reconhecido (hoje: extrato de conta ou fatura de cartão do Nubank)')
+  if (!formato) return erro('formato não reconhecido (hoje: extrato de conta ou fatura de cartão do Nubank, em CSV ou xlsx)')
   if (formato.tipo !== tipoArquivo) {
     return erro(
       `você escolheu ${ROTULO_TIPO_ARQUIVO[tipoArquivo]}, mas o arquivo parece ser ${ROTULO_TIPO_ARQUIVO[formato.tipo]}`
@@ -54,7 +62,7 @@ export async function POST(req: Request) {
   try {
     linhas = tipoArquivo === 'cartao' ? parseNubankCartao(texto) : parseNubankConta(texto)
   } catch (e) {
-    return erro(e instanceof Error ? e.message : 'não foi possível ler o CSV')
+    return erro(e instanceof Error ? e.message : 'não foi possível ler o arquivo')
   }
 
   // Dedup pelo identificador (RN-032 adaptada). No cartão, a chave é montada pelo importador.

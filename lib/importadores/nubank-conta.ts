@@ -22,9 +22,17 @@ export function parseNubankConta(csvTexto: string): LinhaNormalizada[] {
   })
 
   return linhas.map((linha) => {
-    const [dia, mes, ano] = linha['Data'].split('/')
+    // Normalmente "DD/MM/AAAA"; se vier de uma célula de data de um .xlsx
+    // convertido, já chega em ISO — os dois formatos são aceitos.
+    const dataBruta = linha['Data']
+    const data = /^\d{4}-\d{2}-\d{2}$/.test(dataBruta)
+      ? dataBruta
+      : (() => {
+          const [dia, mes, ano] = dataBruta.split('/')
+          return `${ano}-${mes}-${dia}`
+        })()
     return {
-      data: `${ano}-${mes}-${dia}`,
+      data,
       valorCentavos: Math.round(Number(linha['Valor']) * 100),
       identificadorExterno: linha['Identificador'],
       descricaoOriginal: linha['Descrição'],
