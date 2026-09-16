@@ -97,6 +97,25 @@ de exemplo vive só na máquina local do Bruno, em `extratoBank/credit-card/`, f
 git). **Bloqueia** a extração automática de `parcela_atual`/`parcela_total` da Fase 3
 até ser confirmado.
 
+### A10 — Metona: identificação do aporte e resgate
+
+Metona (objetivo grande de poupança) é conceito distinto de meta mensal (que é o
+orçamento por categoria, D18/D22, sem mudança). A ideia do Bruno: o dinheiro guardado
+numa caixinha do Nubank entra no extrato como transação neutra (ex.: "Aplicação
+RDB"), e ele aloca manualmente partes desse valor entre metonas cadastradas (nome +
+valor-alvo) — uma transação pode ser dividida entre várias metonas, e a soma alocada
+não precisa fechar o valor total. Pontos em aberto:
+
+- Como diferenciar uma transação de aporte de caixinha ("Aplicação RDB") de outra
+  transferência neutra qualquer — mesmo padrão de identificação por descrição já
+  usado em D21 (Pagamento de fatura)?
+- Resgate/retirada da caixinha não é tratado na v1 — reduz o progresso já alocado a
+  uma metona, ou fica fora de escopo por enquanto?
+- V1 não tem prazo nem taxa de poupança projetada por metona — progresso é só a soma
+  do que já foi alocado. Isso amarra com o motor de projeção (doc 06) só depois.
+
+Formalizado em `_bmad-output/planning-artifacts/briefs/brief-Cofre-2026-09-16/brief.md`.
+
 ---
 
 ## Riscos conhecidos

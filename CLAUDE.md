@@ -2,8 +2,8 @@
 
 > Este arquivo é a memória de contexto do projeto. Qualquer sessão nova do Claude
 > deve ler este arquivo primeiro, depois `docs/README.md`.
-> Última atualização: 2026-09-16 (disponível real, gasto fixo e parcelamento — ver
-> `docs/10`, itens A7-A9, e o brief em `_bmad-output/planning-artifacts/briefs/`)
+> Última atualização: 2026-09-16 (disponível real, gasto fixo, parcelamento e metona
+> — ver `docs/10`, itens A7-A10, e o brief em `_bmad-output/planning-artifacts/briefs/`)
 
 ## Quem é quem
 
@@ -66,6 +66,7 @@ CSV importados manualmente** (não mais Open Finance — ver D11), com:
 - [ ] Card "disponível este mês" + saldo de conta manual (A7, doc 10) — formalizado, não implementado
 - [ ] Flag `fixo` no orçamento por categoria, replicando até dezembro (A8, doc 10) — formalizado, não implementado
 - [ ] Parcelamento de cartão via descrição (`1/10`) (A9, doc 10) — **bloqueado**: confirmar formato num CSV real antes de implementar
+- [ ] Metona (objetivo grande de poupança, distinto da meta mensal por categoria): cadastro + alocação manual de aportes tipo "Aplicação RDB" (A10, doc 10) — formalizado, não implementado
 
 ## Convenções para próximas sessões
 

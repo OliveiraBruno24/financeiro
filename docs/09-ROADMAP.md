@@ -53,9 +53,15 @@ automatizar a entrada de mais bancos e formatos.
 - [ ] Card "disponível este mês": agrega o que sobra em cada categoria com
       orçamento definido (D18/D22) + saldo de conta, num único número — sem isso o
       orçamento só existe categoria por categoria, nunca como total
+- [ ] Metona (objetivo grande de poupança — trocar de carro, viagem, casa, etc.,
+      distinto da meta mensal por categoria): cadastro de nome + valor-alvo, e
+      alocação manual dos aportes que já aparecem no extrato (ex.: "Aplicação RDB"
+      da caixinha do Nubank) entre metonas existentes. Progresso = soma alocada,
+      sem prazo nem projeção (ver doc 10, A10)
 
-**Entrega:** o total de despesa do mês bate com a realidade, e dá pra responder
-"quanto eu tenho livre agora" olhando um único número.
+**Entrega:** o total de despesa do mês bate com a realidade, dá pra responder
+"quanto eu tenho livre agora" olhando um único número, e os objetivos grandes têm
+progresso visível sem conta de cabeça.
 
 ---
 

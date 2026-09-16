@@ -9,15 +9,21 @@ updated: 2026-09-16
 
 ## Resumo executivo
 
-O Cofre já resolve bem o registro do passado: importa extrato e fatura, categoriza, e mostra orçamento por categoria com o que já foi consumido no mês. O que falta é a pergunta que o Bruno faz todo mês na cabeça, sem o painel responder: **"quanto eu realmente tenho livre agora, e quanto do mês que vem já está comprometido?"**
+O Cofre já resolve bem o registro do passado: importa extrato e fatura, categoriza, e mostra orçamento por categoria com o que já foi consumido no mês. O que falta é a pergunta que o Bruno faz todo mês na cabeça, sem o painel responder: **"quanto eu realmente tenho livre agora, e quanto do mês que vem já está comprometido?"** — e, num horizonte mais longo, **"como estão indo os meus objetivos grandes?"**
 
-Esse brief formaliza três frentes de melhoria, nascidas de uma sessão de análise do estado atual do produto seguida de correção de rumo pelo Bruno:
+Esse brief formaliza quatro frentes de melhoria, nascidas de uma sessão de análise do estado atual do produto seguida de duas correções de rumo pelo Bruno. A primeira separou dois conceitos que eu tinha tratado como um só:
 
-1. **Disponível real** — agregar o orçamento por categoria (que já cumpre o papel de "meta de gasto") num total único, e cruzar com o saldo de fato das contas — hoje inexistente no sistema.
+- **Meta mensal** = o orçamento por categoria já existente (`orcamento_mensal`, D18/D22) — "não posso passar de R$1.000 em alimentação". Controle de curto prazo, já implementado, sem mudança.
+- **Metona** = objetivo grande e nomeado (viagem, bem de grande valor). Conceito novo, tratado na frente 4 abaixo.
+
+As quatro frentes:
+
+1. **Disponível real** — agregar o orçamento por categoria (a meta mensal) num total único, e cruzar com o saldo de fato das contas — hoje inexistente no sistema.
 2. **Despesas fixas com replicação automática** — uma flag simples que evita recadastrar aluguel, internet e outras contas fixas todo mês.
 3. **Parcelamento de cartão reconhecido automaticamente** — ler `1/10`, `2/10` etc. da descrição da compra para saber o que ainda vai vencer nos próximos meses.
+4. **Metonas** — objetivos grandes de poupança, alimentados manualmente a partir dos aportes que já aparecem no extrato importado.
 
-Nenhuma das três depende do motor de projeção completo (doc 06) nem de um conceito novo de "meta" — são extensões do que já existe (`orcamento_mensal`, `conta`, `fatura`, os importadores de CSV).
+Nenhuma depende do motor de projeção completo (doc 06) — são extensões do que já existe (`orcamento_mensal`, `conta`, `fatura`, os importadores de CSV) mais uma tabela nova pequena para metona.
 
 ## O problema
 
@@ -28,6 +34,7 @@ O Bruno (e a segunda pessoa, no escopo compartilhado) hoje fecham o mês olhando
 - Nenhuma conta guarda saldo absoluto — só o fluxo do mês. A carteira de dinheiro físico é a única exceção, porque nasce em zero por definição.
 - Uma despesa fixa (aluguel, internet, streaming) precisa ser categorizada todo mês manualmente, mesmo sendo sempre o mesmo valor.
 - Uma compra parcelada no cartão hoje "desaparece" depois que a fatura atual fecha — nada avisa que ela ainda vai pesar nos próximos N meses.
+- O dinheiro guardado pra um objetivo grande (viagem, carro, casa) só existe na cabeça do Bruno — no extrato ele aparece genérico, tipo "Aplicação RDB", sem dizer pra qual objetivo aquele valor foi.
 
 O custo de não resolver isso: o painel continua sendo um extrato bonito, não a ferramenta de decisão do dia a dia que motivou o projeto.
 
@@ -49,6 +56,13 @@ O custo de não resolver isso: o painel continua sendo um extrato bonito, não a
 - O importador de cartão passa a extrair `parcela_atual` / `parcela_total` da descrição da compra, via padrão regex tipo `\d+/\d+` (ex.: "Loja X 1/10") — formato ainda não confirmado num CSV real (risco nº 1, abaixo — **bloqueante**).
 - Com isso capturado, uma compra parcelada passa a gerar automaticamente a expectativa das parcelas futuras (mesma categoria, valor da parcela, uma por fatura seguinte) — base para qualquer visão futura de "quanto já está comprometido no mês que vem", sem exigir o motor de projeção completo.
 
+### 4 — Metonas (objetivos grandes de poupança)
+
+- Uma `metona` é cadastrada manualmente: nome (ex.: "Viagem", "Trocar de carro") e valor-alvo.
+- O aporte continua vindo do extrato normal — a "caixinha" do Nubank entra como transação neutra (ex.: "Aplicação RDB"), como qualquer outra transferência (D19).
+- O Bruno **aloca manualmente** cada aporte entre uma ou mais metonas: um depósito de R$5.000 pode virar R$3.000 pra "Viagem" e R$2.000 pra "Carro". A soma das alocações de uma transação não precisa fechar o valor total — a sobra fica "não alocada" (risco nº 8, abaixo).
+- Progresso de cada metona = soma de tudo que já foi alocado a ela, mostrado como valor e %. Sem prazo, sem taxa de poupança projetada — isso é o motor de projeção (doc 06), fora de escopo aqui.
+
 ## Quem isso serve
 
 - **Bruno**, no dia a dia: decidir na hora "dá pra gastar isso agora" sem abrir o extrato do banco.
@@ -59,6 +73,7 @@ O custo de não resolver isso: o painel continua sendo um extrato bonito, não a
 - O Bruno consegue responder "quanto posso gastar hoje" olhando um único número no dashboard, sem abrir o app do banco.
 - Uma despesa fixa cadastrada uma vez aparece nos meses seguintes sem recadastro manual.
 - Uma compra parcelada no cartão aparece automaticamente como compromisso dos meses seguintes, sem lançamento manual.
+- O Bruno cadastra uma metona (ex.: "Viagem") e aloca parte de um aporte da caixinha pra ela, vendo o progresso acumulado sem fazer conta de cabeça.
 
 ## Escopo
 
@@ -67,11 +82,13 @@ O custo de não resolver isso: o painel continua sendo um extrato bonito, não a
 - Saldo de conta informado manualmente (snapshot editável).
 - Flag `fixo` com replicação automática até dezembro.
 - Extração de parcela da descrição do cartão (Nubank).
+- Metona: cadastro (nome + valor-alvo) e alocação manual de aportes entre metonas.
 
 **Fora desta rodada (fica pro roadmap, docs 09/10):**
 - Motor de projeção completo e simulador (doc 06) — só faz sentido depois que os itens acima estiverem validados com dado real.
 - Detecção automática de recorrência (sem o usuário marcar a flag).
-- Metas de poupança/objetivo (ex.: "juntar R$5.000 pra viagem") — distinto de orçamento por categoria; não pedido nesta rodada.
+- Data-alvo, ritmo de aporte necessário ou qualquer projeção sobre a metona — v1 só soma o que já foi alocado.
+- Tratamento de resgate/retirada da caixinha (risco nº 7, abaixo).
 - Escopo compartilhado com a segunda pessoa (Fase 4) — este brief assume uso só pelo Bruno por enquanto.
 
 ## Riscos e suposições em aberto
@@ -83,7 +100,10 @@ O custo de não resolver isso: o painel continua sendo um extrato bonito, não a
 | 3 | Flag `fixo`: no orçamento por categoria ou no lançamento? | Decisão de modelagem — recomendação: orçamento por categoria |
 | 4 | Replicação "até dezembro": ano corrente só, ou contínua? | Confirmar com o Bruno antes de implementar a repetição |
 | 5 | Card "disponível" pode ficar enganoso se nem toda categoria tem orçamento definido | Definir regra clara: categoria sem orçamento não soma nem subtrai do disponível, e a interface avisa isso |
+| 6 | Como o sistema sabe que uma transação neutra é um aporte de caixinha (ex.: "Aplicação RDB") e não outra transferência qualquer? | Confirmar se dá pra usar a descrição padrão do Nubank como identificador, no mesmo padrão já usado pra "Pagamento de fatura" (D21) |
+| 7 | Resgate/retirada da caixinha: reduz o progresso já alocado numa metona? | Fora de escopo na v1 — só soma aportes; a interface deve deixar claro que resgate não é tratado ainda |
+| 8 | Alocação parcial de um aporte: a sobra fica "não alocada" pra sempre, ou o Bruno é lembrado de completar? | v1: só mostrar o valor não alocado, sem lembrete ativo |
 
 ## Próximos passos sugeridos
 
-PRD ou spec técnica detalhando os quatro itens do escopo, com o arquiteto (Winston) decidindo a modelagem da flag `fixo` e do saldo de conta antes de virar história de implementação.
+PRD ou spec técnica detalhando os cinco itens do escopo, com o arquiteto (Winston) decidindo a modelagem da flag `fixo`, do saldo de conta e da tabela de alocação de metona antes de virar história de implementação.
