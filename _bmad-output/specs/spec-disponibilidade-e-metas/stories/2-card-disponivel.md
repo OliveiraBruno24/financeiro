@@ -2,7 +2,7 @@
 title: 'Card "disponível este mês"'
 type: 'feature'
 created: '2026-09-16'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'c0f8d5144eb2ddb70def39920ea417ea2b0ac316'

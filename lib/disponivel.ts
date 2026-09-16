@@ -1,4 +1,4 @@
-import { inArray } from 'drizzle-orm'
+import { asc, inArray } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { conta } from '@/lib/db/schema'
 import { saldoAtual } from '@/lib/saldo'
@@ -37,7 +37,11 @@ export type Disponivel = {
  *              com orcamento_mensal vigente e limiteCentavos não nulo)
  */
 export async function disponivelDoMes(mes: Mes): Promise<Disponivel> {
-  const linhasConta = await db.select().from(conta).where(inArray(conta.tipo, ['corrente', 'poupanca']))
+  const linhasConta = await db
+    .select()
+    .from(conta)
+    .where(inArray(conta.tipo, ['corrente', 'poupanca']))
+    .orderBy(asc(conta.nome))
   const contas: ContaDisponivel[] = await Promise.all(
     linhasConta.map(async (c) => ({
       id: c.id,
@@ -66,7 +70,10 @@ export async function disponivelDoMes(mes: Mes): Promise<Disponivel> {
     // soma nem subtrai (mesma regra de "categoria sem orçamento").
     if (limite.limiteCentavos == null) continue
     const grupo = porCategoria.find((p) => p.categoria.id === categoriaId)
-    const consumidoCentavos = grupo?.totalCentavos ?? 0
+    // Sem grupo de despesa correspondente (ex.: categoria não é do tipo despesa):
+    // não faz sentido tratar como "consumido 0" e somar o limite inteiro.
+    if (!grupo) continue
+    const consumidoCentavos = grupo.totalCentavos
     // Categoria estourada contribui 0, nunca negativo.
     orcamentoSobraCentavos += Math.max(0, limite.limiteCentavos - consumidoCentavos)
   }
