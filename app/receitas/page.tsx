@@ -1,7 +1,4 @@
 import Link from 'next/link'
-import { db } from '@/lib/db'
-import { categoria as categoriaTabela } from '@/lib/db/schema'
-import { asc } from 'drizzle-orm'
 import { buscarReceitas, buscarCategoriasReceita } from '@/lib/receitas'
 import { agruparPorCategoria } from '@/lib/despesas'
 import { resolverMes, rotuloMes } from '@/lib/periodo'
@@ -16,11 +13,7 @@ export const dynamic = 'force-dynamic'
 
 export default async function Receitas({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
   const { mes, meses } = await resolverMes((await searchParams).mes)
-  const [linhas, categoriasReceita, todasCategorias] = await Promise.all([
-    buscarReceitas(mes),
-    buscarCategoriasReceita(),
-    db.select().from(categoriaTabela).orderBy(asc(categoriaTabela.nome)),
-  ])
+  const [linhas, categoriasReceita] = await Promise.all([buscarReceitas(mes), buscarCategoriasReceita()])
 
   const { porCategoria, semCategoria, ignoradas, totalGeralCentavos } = agruparPorCategoria(linhas, categoriasReceita)
 
@@ -67,7 +60,7 @@ export default async function Receitas({ searchParams }: { searchParams: Promise
                     </td>
                     <td className="positivo">{formatarCentavos(l.valorCentavos)}</td>
                     <td>
-                      <LinhaTransacao id={l.id} categoriaIdAtual={null} ignoradaAtual={false} categorias={todasCategorias} />
+                      <LinhaTransacao id={l.id} categoriaIdAtual={null} ignoradaAtual={false} categorias={categoriasReceita} />
                     </td>
                   </tr>
                 ))}
@@ -116,7 +109,7 @@ export default async function Receitas({ searchParams }: { searchParams: Promise
                             id={t.id}
                             categoriaIdAtual={t.categoriaId}
                             ignoradaAtual={t.ignorada}
-                            categorias={todasCategorias}
+                            categorias={categoriasReceita}
                           />
                         </td>
                       </tr>

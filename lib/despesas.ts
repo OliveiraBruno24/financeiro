@@ -48,6 +48,19 @@ export async function buscarCategoriasDespesa() {
   return db.select().from(categoria).where(eq(categoria.tipo, 'despesa'))
 }
 
+/** Nome da categoria neutra usada pra marcar dinheiro que saiu da conta pra um investimento. */
+export const CATEGORIA_INVESTIMENTO = 'Investimento'
+
+/**
+ * Categorias que o seletor da tela de despesas pode oferecer: as de tipo
+ * despesa, mais "Investimento" — um débito na conta que não é gasto (D19),
+ * mas aparece como valor negativo no extrato e precisa de categoria pra sumir
+ * da tela. Não usar pra agrupamento/orçamento (isso é `buscarCategoriasDespesa`).
+ */
+export function categoriasSelecionaveisDespesa(todasCategorias: { id: string; nome: string; tipo: string; ativa: boolean }[]) {
+  return todasCategorias.filter((c) => c.tipo === 'despesa' || c.nome === CATEGORIA_INVESTIMENTO)
+}
+
 export function agruparPorCategoria(
   linhas: LinhaDespesa[],
   categorias: Awaited<ReturnType<typeof buscarCategoriasDespesa>>

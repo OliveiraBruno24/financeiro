@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { asc } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { categoria as categoriaTabela } from '@/lib/db/schema'
-import { buscarDespesas, buscarCategoriasDespesa, agruparPorCategoria } from '@/lib/despesas'
+import { buscarDespesas, buscarCategoriasDespesa, categoriasSelecionaveisDespesa, agruparPorCategoria } from '@/lib/despesas'
 import { limitesDoMes } from '@/lib/orcamento'
 import { resolverMes, rotuloMes } from '@/lib/periodo'
 import { formatarCentavos } from '@/lib/formato'
@@ -25,6 +25,7 @@ export default async function Despesas({ searchParams }: { searchParams: Promise
   ])
 
   const { porCategoria, semCategoria, ignoradas, totalGeralCentavos, totalCartaoCentavos } = agruparPorCategoria(linhas, categoriasDespesa)
+  const categoriasSelecionaveis = categoriasSelecionaveisDespesa(todasCategorias)
 
   return (
     <main>
@@ -71,7 +72,7 @@ export default async function Despesas({ searchParams }: { searchParams: Promise
                     </td>
                     <td className="negativo">{formatarCentavos(l.valorCentavos)}</td>
                     <td>
-                      <LinhaTransacao id={l.id} categoriaIdAtual={null} ignoradaAtual={false} categorias={todasCategorias} />
+                      <LinhaTransacao id={l.id} categoriaIdAtual={null} ignoradaAtual={false} categorias={categoriasSelecionaveis} />
                     </td>
                   </tr>
                 ))}
@@ -150,7 +151,7 @@ export default async function Despesas({ searchParams }: { searchParams: Promise
                             id={t.id}
                             categoriaIdAtual={t.categoriaId}
                             ignoradaAtual={t.ignorada}
-                            categorias={todasCategorias}
+                            categorias={categoriasSelecionaveis}
                           />
                         </td>
                       </tr>
