@@ -1,0 +1,74 @@
+- id: "1"
+  title: Saldo de conta corrente/poupança
+  description: >-
+    Implementa CAP-1: campo de saldo manual editável por conta e a função que
+    calcula o saldo atual somando transações posteriores ao snapshot.
+  spec_checkpoint: false
+  done_checkpoint: false
+  invoke_dev_with: >-
+    Ver schema-changes.md seção CAP-1. Migração drizzle-kit isolada (só
+    conta.saldoManualCentavos/saldoManualData). lib/saldo.ts novo com
+    saldoAtual(contaId). Rota de edição: conferir app/api/contas/route.ts antes
+    de decidir se estende o PATCH existente ou cria um novo. Conta sem saldo
+    informado deve continuar funcionando exatamente como hoje.
+
+- id: "2"
+  title: Card "disponível este mês"
+  description: >-
+    Implementa CAP-2: agrega saldo das contas (story 1) com o que sobra do
+    orçamento por categoria num único valor no dashboard.
+  spec_checkpoint: false
+  done_checkpoint: false
+  invoke_dev_with: >-
+    Ver schema-changes.md seção CAP-2. Depende da story 1 (lib/saldo.ts).
+    Reaproveitar limitesDoMes (lib/orcamento.ts) e agruparPorCategoria
+    (lib/despesas.ts) para o consumido por categoria — não duplicar essa
+    lógica. Categoria sem orcamento_mensal vigente no mês não soma nem
+    subtrai; categoria estourada contribui zero (nunca negativo). Card fica no
+    topo do dashboard (app/page.tsx).
+
+- id: "3"
+  title: Despesa fixa (flag em orçamento por categoria)
+  description: >-
+    Implementa CAP-3: coluna `fixo` em orcamento_mensal e a soma de
+    "compromissos certos do mês" a partir dela.
+  spec_checkpoint: false
+  done_checkpoint: false
+  invoke_dev_with: >-
+    Ver schema-changes.md seção CAP-3 — importante: NÃO implementar
+    replicação de linhas nem lógica de "até dezembro". orcamento_mensal já
+    herda o valor pro futuro (D18); fixo é só uma coluna booleana de
+    classificação. Migração isolada. Indicador visual na tela de orçamento
+    (app/despesas/page.tsx) pra categorias fixo=true.
+
+- id: "4"
+  title: Metona (objetivo grande de poupança)
+  description: >-
+    Implementa CAP-5: tabelas metona e metona_alocacao, cadastro de metona e
+    alocação manual de partes de qualquer transação entre metonas.
+  spec_checkpoint: false
+  done_checkpoint: false
+  invoke_dev_with: >-
+    Ver schema-changes.md seção CAP-5. Migração isolada (depende de transacao
+    já existir, é só FK). Seguir o padrão D17 (ativa=false, nunca DELETE) pra
+    "excluir" uma metona. Validar na rota de alocação (aplicação, não
+    constraint de banco) que a soma de metona_alocacao.valorCentavos por
+    transacaoId não ultrapassa abs(transacao.valorCentavos). Progresso =
+    soma alocada / valorAlvoCentavos, em valor e %. Alocação disponível a
+    partir de qualquer linha do extrato — sem filtro automático por descrição.
+
+- id: "5"
+  title: Parcelamento de cartão via descrição
+  description: >-
+    Implementa CAP-4: extrai parcela atual/total da descrição da compra no
+    importador de cartão do Nubank.
+  spec_checkpoint: false
+  done_checkpoint: true
+  invoke_dev_with: >-
+    Ver schema-changes.md seção CAP-4. Função pura extrairParcela(descricao)
+    isolada e testada com vários formatos plausíveis (não só "1/10" — cobrir
+    ausência do padrão também). Colunas nullable em transacao. ATENÇÃO: o
+    formato real ainda não foi confirmado pelo Bruno num CSV de verdade — após
+    esta história, pausar para ele validar contra o arquivo real
+    (extratoBank/credit-card/, só existe na máquina local dele) antes de dar
+    a capability como pronta de fato.
