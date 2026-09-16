@@ -9,3 +9,4 @@ extratoBank/
 .DS_Store
 *.tsbuildinfo
 .claude/settings.local.json
+_bmad/config.user.toml
