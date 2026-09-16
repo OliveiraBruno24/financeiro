@@ -70,6 +70,18 @@ context: ['{project-root}/_bmad-output/specs/spec-disponibilidade-e-metas/SPEC.m
 
 ## Review Triage Log
 
+- **high** — `components/SaldoConta.tsx`: valor pré-preenchido no `<input type="number">` usa vírgula (`.toFixed(2).replace('.', ',')`); HTML5 rejeita vírgula como decimal, então o campo volta vazio ao reabrir "Editar saldo" numa conta que já tem saldo salvo — quebra o próprio propósito do formulário de edição. Verificado lendo o componente. → **patch**.
+- **high** — `components/SaldoConta.tsx`: `valido` aceita `valor` vazio (`Number('') === 0`, `>= 0` passa), permitindo salvar `saldoManualCentavos: 0` sem o usuário digitar nada — zera o saldo sem querer no primeiro clique em "Informar saldo". Verificado no código; `LancamentoDinheiro` evita isso exigindo `valorCentavos > 0`. → **patch**.
+- **medium** — `lib/disponivel.ts`: o loop sobre `limitesDoMes(mes)` não filtra por categoria tipo `despesa`; `PUT /api/orcamentos` não valida o tipo da categoria (confirmado lendo a rota). Um orçamento numa categoria não-despesa faria `consumidoCentavos` cair pra `0` e o limite inteiro entrar sem desconto, inflando o "disponível". → **patch**.
+- **medium** — `components/SaldoConta.tsx` `salvar()`: `await r.json()` no caminho de erro não tem try/catch (corpo não-JSON de um 500 não tratado quebra silenciosamente, sem feedback ao usuário); `fetch` também pode lançar em falha de rede, igualmente sem tratamento. Verificado no código. → **patch**.
+- **low** — `components/SaldoConta.tsx`: "Cancelar" só fecha o formulário (`setEditando(false)`), não reseta `valor`/`data`/`erro` — reabrir depois de cancelar mostra valor digitado antes ou erro velho. Fix trivial. → **patch**.
+- **low** — `components/SaldoConta.tsx`: `min="0"` no input e `valido` proíbem saldo negativo, mas o resto do app já trata saldo negativo como estado real (classe `.negativo` no card de disponível/resultado) e a rota PATCH não bloqueia negativo. Conta no vermelho não tem como ser registrada. Fix trivial (remover a restrição de sinal). → **patch**.
+- **low** — `components/SaldoConta.tsx`: `saldoAtualCentavos` é renderizado num `<strong>` simples, sem classe `positivo`/`negativo` como o resto do app. Fix trivial. → **patch**.
+- **low** — `components/SaldoConta.tsx`: clique duplo em "Salvar" antes do fetch resolver dispara dois `PATCH` (o `pendente` do `useTransition` só cobre o `router.refresh()`, não o `await fetch`). Fix trivial (estado local desabilitando o botão durante o fetch). → **patch**.
+- **low** — `app/page.tsx`/`lib/disponivel.ts`: lista de contas não tem `orderBy`, ordem fica arbitrária (inconsistente com `categoria`, que usa `orderBy(asc(nome))`). Fix trivial. → **patch**.
+- **low** — `lib/saldo.ts`/`lib/disponivel.ts`: `saldoAtual()` re-consulta a `conta` que `disponivelDoMes` já tinha em mãos (N+1 evitável). Achado de qualidade, sem impacto real na escala do app, e o fix exigiria mudar a assinatura de `saldoAtual` (mais que uma correção direta). → **rejeitado** (low + fix não trivial).
+- **defer** — Não existe forma de "desinformar" um saldo pela UI (voltar pra "sem saldo informado") — a API já suporta `null`+`null`, só falta o botão. Não é regressão desta história, é um gap de UI que os Boundaries já restringiram deliberadamente ("sem CRUD de conta"). → registrado em `deferred-work.md`.
+
 ## Verification
 
 **Commands:**
