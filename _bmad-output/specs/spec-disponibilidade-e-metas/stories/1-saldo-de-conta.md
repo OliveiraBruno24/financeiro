@@ -2,7 +2,7 @@
 title: 'Saldo de conta corrente/poupança'
 type: 'feature'
 created: '2026-09-16'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '9ba016c2de97a7033f67d1a2906b10033d057ef4'
