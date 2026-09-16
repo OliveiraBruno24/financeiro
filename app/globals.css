@@ -219,6 +219,18 @@ a { color: var(--destaque); }
 .tabela tr.no-cartao td.negativo, .tabela tr.no-cartao td.positivo { opacity: 0.75; }
 .aviso-cartao { font-size: 13px; color: var(--suave); margin: 12px 0 0; }
 
+/* Lista de contas (saldo de referência, CAP-1/CAP-2) */
+.contas-lista { list-style: none; margin: 0; padding: 0; border: 1px solid var(--borda); border-radius: 10px; }
+.conta-linha { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-bottom: 1px solid var(--borda); }
+.conta-linha:last-child { border-bottom: 0; }
+.conta-info { display: flex; flex-direction: column; gap: 2px; }
+.conta-nome { display: flex; align-items: baseline; gap: 6px; }
+.conta-nome small { color: var(--suave); font-size: 12px; }
+.conta-sem-saldo { color: var(--suave); font-style: italic; font-size: 13px; }
+.conta-editar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.conta-editar input { width: 130px; }
+.conta-editar-acoes { display: flex; gap: 8px; }
+
 /* Faturas */
 .faturas { display: flex; flex-direction: column; gap: 8px; }
 .fatura { border: 1px solid var(--borda); border-radius: 10px; }

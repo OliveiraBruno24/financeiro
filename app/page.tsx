@@ -4,22 +4,25 @@ import { db } from '@/lib/db'
 import { categoria } from '@/lib/db/schema'
 import { buscarExtrato, calcularResumo, saldoDinheiroAte } from '@/lib/extrato'
 import { buscarFaturasQueVencem } from '@/lib/fatura'
+import { disponivelDoMes } from '@/lib/disponivel'
 import { formatarCentavos } from '@/lib/formato'
 import { hojeISO, mesAtual, resolverMes, rotuloMes } from '@/lib/periodo'
 import LinhaTransacao from '@/components/LinhaTransacao'
 import LancamentoDinheiro from '@/components/LancamentoDinheiro'
 import SeletorMes from '@/components/SeletorMes'
 import FaturasDoMes from '@/components/FaturasDoMes'
+import SaldoConta from '@/components/SaldoConta'
 
 export const dynamic = 'force-dynamic'
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
   const { mes, meses } = await resolverMes((await searchParams).mes)
-  const [linhas, categorias, saldoDinheiro, faturas] = await Promise.all([
+  const [linhas, categorias, saldoDinheiro, faturas, disponivel] = await Promise.all([
     buscarExtrato(mes),
     db.select().from(categoria).orderBy(asc(categoria.nome)),
     saldoDinheiroAte(mes),
     buscarFaturasQueVencem(mes),
+    disponivelDoMes(mes),
   ])
   const resumo = calcularResumo(linhas, faturas)
 
@@ -42,6 +45,20 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
 
       <section className="cartoes">
         <div className="cartao">
+          <span>Disponível este mês</span>
+          <strong className={disponivel.disponivelCentavos >= 0 ? 'positivo' : 'negativo'}>
+            {formatarCentavos(disponivel.disponivelCentavos)}
+          </strong>
+          {disponivel.nenhumaContaComSaldo ? (
+            <small className="cartao-nota">nenhuma conta tem saldo informado — só soma o orçamento</small>
+          ) : (
+            <small className="cartao-nota">
+              {formatarCentavos(disponivel.saldoContasCentavos)} em conta + {formatarCentavos(disponivel.orcamentoSobraCentavos)} de
+              orçamento
+            </small>
+          )}
+        </div>
+        <div className="cartao">
           <span>Receitas</span>
           <strong className="positivo">{formatarCentavos(resumo.receitas)}</strong>
         </div>
@@ -63,6 +80,19 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
           <strong>{formatarCentavos(saldoDinheiro)}</strong>
           <small className="cartao-nota">saldo no fim do mês</small>
         </div>
+      </section>
+
+      <section>
+        <h2>Contas</h2>
+        {disponivel.contas.length === 0 ? (
+          <p className="vazio">Nenhuma conta corrente ou poupança cadastrada ainda — crie uma em Importar CSV.</p>
+        ) : (
+          <ul className="contas-lista">
+            {disponivel.contas.map((c) => (
+              <SaldoConta key={c.id} conta={c} />
+            ))}
+          </ul>
+        )}
       </section>
 
       {resumo.noCartaoCentavos !== 0 && (

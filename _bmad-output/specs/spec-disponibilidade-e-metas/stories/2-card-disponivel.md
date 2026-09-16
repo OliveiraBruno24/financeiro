@@ -2,7 +2,7 @@
 title: 'Card "disponível este mês"'
 type: 'feature'
 created: '2026-09-16'
-status: 'in-progress'
+status: 'in-review'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'c0f8d5144eb2ddb70def39920ea417ea2b0ac316'
@@ -48,10 +48,10 @@ context: ['{project-root}/_bmad-output/specs/spec-disponibilidade-e-metas/SPEC.m
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `lib/disponivel.ts` -- criar `disponivelDoMes(mes)` -- função pura, agrega os dois cálculos
-- [ ] `components/SaldoConta.tsx` -- criar formulário inline de edição de saldo -- história 1 só tinha a API
-- [ ] `app/page.tsx` -- card "Disponível este mês" + seção "Contas" com `SaldoConta` por conta `corrente`/`poupanca` -- entrega visível da história
-- [ ] `npx tsc --noEmit` -- conferir tipos
+- [x] `lib/disponivel.ts` -- criar `disponivelDoMes(mes)` -- função pura, agrega os dois cálculos
+- [x] `components/SaldoConta.tsx` -- criar formulário inline de edição de saldo -- história 1 só tinha a API
+- [x] `app/page.tsx` -- card "Disponível este mês" + seção "Contas" com `SaldoConta` por conta `corrente`/`poupanca` -- entrega visível da história
+- [x] `npx tsc --noEmit` -- conferir tipos
 
 **Acceptance Criteria:**
 - Given uma conta corrente com saldo informado e uma categoria orçada com sobra, when o dashboard carrega, then o card "disponível" mostra a soma correta dos dois.
@@ -60,6 +60,11 @@ context: ['{project-root}/_bmad-output/specs/spec-disponibilidade-e-metas/SPEC.m
 - Given uma conta sem saldo informado, when o usuário preenche valor e data na lista de contas e salva, then o `PATCH` é chamado e o card/lista atualizam com o novo saldo.
 
 ## Implementation Notes
+
+- `disponivelDoMes` reaproveita `saldoAtual` (história 1), `limitesDoMes` e `agruparPorCategoria`/`buscarDespesas`/`buscarCategoriasDespesa` sem duplicar lógica, como pedido no Code Map.
+- `nenhumaContaComSaldo` só liga quando existe ao menos uma conta corrente/poupança e todas estão sem saldo — uma base sem nenhuma conta desse tipo cai no aviso "nenhuma conta cadastrada" (não confundir os dois avisos).
+- `SaldoConta` reaproveita o padrão de `LancamentoDinheiro`/`LinhaTransacao` (useState/useTransition, erro inline, `router.refresh()`).
+- Verificado manualmente rodando `npm run dev` contra o `data/cofre.db` real: criada conta de teste, saldo informado (PATCH), orçamento definido e consumo em cima/abaixo do limite (via `/api/orcamentos` e `/api/dinheiro`) — o card bateu com a soma esperada em cada caso, inclusive o caso de categoria estourada contribuindo `0`. Todos os dados de teste foram removidos do banco ao final (conferido: contas, transações e orçamento voltaram a zero).
 
 ## Spec Change Log
 
