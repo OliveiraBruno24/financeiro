@@ -63,8 +63,9 @@ CSV importados manualmente** (não mais Open Finance — ver D11), com:
 - [x] Painel flutuante de ignoradas em `/despesas`, com resgate em lote
 - [ ] Autenticação (o painel roda local, sem login ainda)
 - [ ] Regras de categorização automática (`regra_categoria`) — hoje a categoria é só manual por linha
-- [x] Saldo de conta manual (A7, doc 10) — `lib/saldo.ts` + `PATCH /api/contas/[id]`; só conta `corrente`/`poupanca`
-- [x] Card "disponível este mês" agregando saldo + orçamento por categoria (CAP-2) — `lib/disponivel.ts`; seção "Contas" no dashboard com edição inline de saldo (`components/SaldoConta.tsx`)
+- [x] Saldo de conta manual (A7, doc 10) — `lib/saldo.ts` + `PATCH /api/contas/[id]`; só conta `corrente`/`poupanca`; seção "Contas" no dashboard com edição inline (`components/SaldoConta.tsx`)
+- [x] Tela `/receitas`: mesmo layout de `/despesas` (categoria, gráfico de barras, detalhe, painel de ignoradas), sem o medidor de orçamento (não se aplica a receita) — `lib/receitas.ts`
+- Card "disponível este mês" (`lib/disponivel.ts`) foi implementado e depois removido do dashboard a pedido do Bruno — a função continua existindo (alimenta a seção "Contas"), só não aparece mais como card agregado
 - [ ] Flag `fixo` no orçamento por categoria, replicando até dezembro (A8, doc 10) — formalizado, não implementado
 - [ ] Parcelamento de cartão via descrição (`1/10`) (A9, doc 10) — **bloqueado**: confirmar formato num CSV real antes de implementar
 - [ ] Metona (objetivo grande de poupança, distinto da meta mensal por categoria): cadastro + alocação manual de aportes tipo "Aplicação RDB" (A10, doc 10) — formalizado, não implementado
@@ -90,6 +91,7 @@ financeiro/
 ├── app/
 │   ├── page.tsx                   dashboard + extrato
 │   ├── despesas/page.tsx          despesas do mês: gráfico, orçamento, detalhe, painel de ignoradas
+│   ├── receitas/page.tsx          receitas do mês: mesmo layout de despesas, sem orçamento
 │   ├── categorias/page.tsx        gerenciar categorias
 │   ├── importar/page.tsx          upload de CSV
 │   └── api/
@@ -112,6 +114,8 @@ financeiro/
 │   ├── periodo.ts                 meses com dado + mês selecionado (servidor)
 │   ├── orcamento.ts               limite vigente por categoria no mês
 │   ├── despesas.ts / extrato.ts   queries por mês + totais
+│   ├── receitas.ts                queries de receita por mês (reaproveita agruparPorCategoria)
+│   ├── saldo.ts / disponivel.ts   saldo de conta manual + agregado (usado na seção "Contas")
 ├── scripts/migrar.ts              roda migrações + semeia categorias padrão
 └── docs/
     ├── README.md                  índice

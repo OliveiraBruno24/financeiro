@@ -6,12 +6,18 @@ type Item = {
   corVar: string
 }
 
-export default function GraficoBarrasCategorias({ itens }: { itens: Item[] }) {
+export default function GraficoBarrasCategorias({
+  itens,
+  vazioLabel = 'Nenhuma despesa categorizada ainda.',
+}: {
+  itens: Item[]
+  vazioLabel?: string
+}) {
   const comValor = itens.filter((i) => i.totalCentavos > 0).sort((a, b) => b.totalCentavos - a.totalCentavos)
   const maior = Math.max(...comValor.map((i) => i.totalCentavos), 1)
 
   if (comValor.length === 0) {
-    return <p className="vazio">Nenhuma despesa categorizada ainda.</p>
+    return <p className="vazio">{vazioLabel}</p>
   }
 
   return (

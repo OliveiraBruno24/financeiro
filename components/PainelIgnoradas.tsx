@@ -12,8 +12,17 @@ type Ignorada = {
   contaNome: string
 }
 
-/** Painel flutuante à direita com as despesas ignoradas do mês — seleção múltipla pra resgatar. */
-export default function PainelIgnoradas({ itens, rotuloMes }: { itens: Ignorada[]; rotuloMes: string }) {
+/** Painel flutuante à direita com as transações ignoradas do mês — seleção múltipla pra resgatar. */
+export default function PainelIgnoradas({
+  itens,
+  rotuloMes,
+  tipoLabel = 'despesa',
+}: {
+  itens: Ignorada[]
+  rotuloMes: string
+  /** Usado só na mensagem de lista vazia (ex: "Nenhuma despesa/receita ignorada..."). */
+  tipoLabel?: string
+}) {
   const router = useRouter()
   const [aberto, setAberto] = useState(false)
   const [selecionadas, setSelecionadas] = useState<Set<string>>(new Set())
@@ -86,7 +95,7 @@ export default function PainelIgnoradas({ itens, rotuloMes }: { itens: Ignorada[
           </div>
 
           {itens.length === 0 ? (
-            <p className="vazio painel-vazio">Nenhuma despesa ignorada neste mês.</p>
+            <p className="vazio painel-vazio">Nenhuma {tipoLabel} ignorada neste mês.</p>
           ) : (
             <>
               <label className="painel-selecionar-todas">
@@ -108,7 +117,9 @@ export default function PainelIgnoradas({ itens, rotuloMes }: { itens: Ignorada[
                           {new Date(i.data + 'T00:00:00').toLocaleDateString('pt-BR')} · {i.contaNome}
                         </small>
                       </span>
-                      <span className="negativo painel-item-valor">{formatarCentavos(i.valorCentavos)}</span>
+                      <span className={`${i.valorCentavos >= 0 ? 'positivo' : 'negativo'} painel-item-valor`}>
+                        {formatarCentavos(i.valorCentavos)}
+                      </span>
                     </label>
                   </li>
                 ))}

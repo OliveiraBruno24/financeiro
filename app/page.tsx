@@ -44,24 +44,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
       <SeletorMes meses={meses} mesSelecionado={mes} caminho="/" />
 
       <section className="cartoes">
-        <div className="cartao">
-          <span>Disponível este mês</span>
-          <strong className={disponivel.disponivelCentavos >= 0 ? 'positivo' : 'negativo'}>
-            {formatarCentavos(disponivel.disponivelCentavos)}
-          </strong>
-          {disponivel.nenhumaContaComSaldo ? (
-            <small className="cartao-nota">nenhuma conta tem saldo informado — só soma o orçamento</small>
-          ) : (
-            <small className="cartao-nota">
-              {formatarCentavos(disponivel.saldoContasCentavos)} em conta + {formatarCentavos(disponivel.orcamentoSobraCentavos)} de
-              orçamento
-            </small>
-          )}
-        </div>
-        <div className="cartao">
+        <Link href={`/receitas?mes=${mes}`} className="cartao cartao-link">
           <span>Receitas</span>
           <strong className="positivo">{formatarCentavos(resumo.receitas)}</strong>
-        </div>
+        </Link>
         <Link href={`/despesas?mes=${mes}`} className="cartao cartao-link">
           <span>Despesas</span>
           <strong className="negativo">{formatarCentavos(resumo.despesas)}</strong>
@@ -70,7 +56,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
           )}
         </Link>
         <div className="cartao">
-          <span>Resultado</span>
+          <span>Balanço</span>
           <strong className={resumo.resultado >= 0 ? 'positivo' : 'negativo'}>
             {formatarCentavos(resumo.resultado)}
           </strong>
@@ -78,7 +64,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
         <div className="cartao">
           <span>Dinheiro físico</span>
           <strong>{formatarCentavos(saldoDinheiro)}</strong>
-          <small className="cartao-nota">saldo no fim do mês</small>
         </div>
       </section>
 
