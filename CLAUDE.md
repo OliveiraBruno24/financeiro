@@ -63,7 +63,8 @@ CSV importados manualmente** (não mais Open Finance — ver D11), com:
 - [x] Painel flutuante de ignoradas em `/despesas`, com resgate em lote
 - [ ] Autenticação (o painel roda local, sem login ainda)
 - [ ] Regras de categorização automática (`regra_categoria`) — hoje a categoria é só manual por linha
-- [ ] Card "disponível este mês" + saldo de conta manual (A7, doc 10) — formalizado, não implementado
+- [x] Saldo de conta manual (A7, doc 10) — `lib/saldo.ts` + `PATCH /api/contas/[id]`; só conta `corrente`/`poupanca`
+- [ ] Card "disponível este mês" agregando saldo + orçamento por categoria (CAP-2) — falta UI
 - [ ] Flag `fixo` no orçamento por categoria, replicando até dezembro (A8, doc 10) — formalizado, não implementado
 - [ ] Parcelamento de cartão via descrição (`1/10`) (A9, doc 10) — **bloqueado**: confirmar formato num CSV real antes de implementar
 - [ ] Metona (objetivo grande de poupança, distinto da meta mensal por categoria): cadastro + alocação manual de aportes tipo "Aplicação RDB" (A10, doc 10) — formalizado, não implementado

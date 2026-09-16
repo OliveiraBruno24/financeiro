@@ -69,15 +69,20 @@ Vale-refeição, dinheiro vivo, conta de investimento não integrada. Entram com
 manual com lançamento na mão, ou ficam fora do sistema? Sugestão: uma conta manual
 "Carteira" resolve, e a Fase 6 (WhatsApp) torna o lançamento indolor.
 
-### A7 — Saldo de conta corrente/poupança: manual ou lido do CSV?
+### A7 — Saldo de conta corrente/poupança: manual (implementado)
 
 Hoje nenhuma conta guarda saldo absoluto, só o fluxo do mês (RN implícita: a carteira
 de dinheiro físico é a única exceção, porque nasce em zero por definição — D16). Sem
-saldo, o painel não responde "quanto eu tenho". Duas opções: (a) valor informado
-manualmente pelo Bruno, um snapshot numa data, editável; (b) capturado automaticamente
-se o CSV de conta corrente do Nubank trouxer uma coluna de saldo — ainda não
-verificado. Formalizado em
-`_bmad-output/planning-artifacts/briefs/brief-Cofre-2026-09-16/brief.md`.
+saldo, o painel não responde "quanto eu tenho". Decidido: opção (a) — valor informado
+manualmente pelo Bruno, um snapshot numa data, editável via `PATCH /api/contas/[id]`
+(`conta.saldoManualCentavos`/`saldoManualData`, migração `0004_pretty_veda`). A opção
+(b) (capturar do CSV, se o Nubank trouxer coluna de saldo) fica em aberto pra depois,
+sem necessidade — a manual já resolve. `saldoAtual()` (`lib/saldo.ts`) soma esse
+snapshot com as transações posteriores; só vale pra conta `corrente`/`poupanca`, nunca
+`cartao_credito` (tem fatura própria, D20-D22) ou `dinheiro` (nasce em zero, D16).
+Formalizado em `_bmad-output/planning-artifacts/briefs/brief-Cofre-2026-09-16/brief.md`
+e `_bmad-output/specs/spec-disponibilidade-e-metas/`. Falta a UI de edição (história 2,
+junto do card "disponível").
 
 ### A8 — Flag `fixo`: onde vive e até quando repete
 

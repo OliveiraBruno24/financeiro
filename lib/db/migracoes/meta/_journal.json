@@ -29,6 +29,13 @@
       "when": 1789513467313,
       "tag": "0003_cartao_fatura",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1789588605505,
+      "tag": "0004_pretty_veda",
+      "breakpoints": true
     }
   ]
 }

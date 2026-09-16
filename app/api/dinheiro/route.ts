@@ -34,7 +34,15 @@ export async function POST(req: Request) {
   const agora = new Date()
   let [carteira] = await db.select().from(conta).where(eq(conta.tipo, 'dinheiro'))
   if (!carteira) {
-    carteira = { id: randomUUID(), nome: 'Dinheiro físico', instituicao: 'Em espécie', tipo: 'dinheiro', criadaEm: agora }
+    carteira = {
+      id: randomUUID(),
+      nome: 'Dinheiro físico',
+      instituicao: 'Em espécie',
+      tipo: 'dinheiro',
+      saldoManualCentavos: null,
+      saldoManualData: null,
+      criadaEm: agora,
+    }
     await db.insert(conta).values(carteira)
   }
 

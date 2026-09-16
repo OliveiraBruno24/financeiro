@@ -11,6 +11,14 @@ export const conta = sqliteTable('conta', {
   instituicao: text('instituicao').notNull(),
   /** 'dinheiro' = carteira de dinheiro físico, alimentada só por lançamento manual (D16). */
   tipo: text('tipo', { enum: ['corrente', 'cartao_credito', 'poupanca', 'dinheiro'] }).notNull(),
+  /**
+   * Saldo de referência manual e editável (CAP-1, disponibilidade real). Conta
+   * sem saldo informado (`saldoManualData` nulo) segue funcionando exatamente
+   * como antes — não entra no agregado de "disponível".
+   */
+  saldoManualCentavos: integer('saldo_manual_centavos'),
+  /** 'YYYY-MM-DD' — data do snapshot do saldo informado acima. */
+  saldoManualData: text('saldo_manual_data'),
   criadaEm: integer('criada_em', { mode: 'timestamp' }).notNull(),
 })
 
