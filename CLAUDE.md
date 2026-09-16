@@ -52,7 +52,7 @@ CSV importados manualmente** (não mais Open Finance — ver D11), com:
 - [x] Pivô decidido e documentado (D11–D13)
 - [x] Schema SQLite (`lib/db/schema.ts`): `conta`, `transacao`, `transacao_override`, `categoria`, `importacao`
 - [x] Importador do CSV de **conta corrente do Nubank** (`Data,Valor,Identificador,Descrição`), com dedup
-- [x] Upload pela tela (`/importar`) + criação de conta inline
+- [x] Upload pela tela (`/importar`) + criação de conta inline; aceita `.xlsx` além de `.csv` (`lib/importadores/xlsx.ts` converte a 1ª aba pra CSV antes de entrar no mesmo parser) — detecção automática de tipo só funciona pro CSV, xlsx exige confirmar o tipo manualmente
 - [x] Dashboard com totais (receitas/despesas/resultado) + extrato editável (categoria, ignorar)
 - [x] Tela `/despesas`: transações sem categoria com indicador visual, gráfico de barras por categoria, medidor de orçamento por categoria (editável), detalhe agrupado
 - [x] Importador do CSV de **cartão de crédito** do Nubank, com fatura por vencimento (D20–D23)
@@ -107,7 +107,7 @@ financeiro/
 ├── components/                    LinhaTransacao, SeletorMes, PainelIgnoradas, LancamentoDinheiro, GerenciarCategorias, …
 ├── lib/
 │   ├── db/                        schema Drizzle + conexão SQLite
-│   ├── importadores/              detectar.ts (tipo pelo cabeçalho) + um parser por formato (Nubank conta e cartão)
+│   ├── importadores/              detectar.ts (tipo pelo cabeçalho) + um parser por formato (Nubank conta e cartão) + xlsx.ts (converte pra CSV)
 │   ├── fatura.ts                  faturas que vencem no mês (visão de caixa)
 │   ├── regras.ts                  categorização automática mínima (pagamento de fatura)
 │   ├── mes.ts                     helpers puros de período (seguro em client)
