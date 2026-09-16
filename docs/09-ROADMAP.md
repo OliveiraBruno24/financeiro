@@ -47,22 +47,35 @@ automatizar a entrada de mais bancos e formatos.
 - [ ] Pagamento de fatura de cartão pareado com a fatura importada
 - [ ] Gráfico por categoria, comparativo mês a mês
 - [ ] Auditoria de edições
+- [ ] Saldo de conta corrente/poupança (snapshot manual editável) — hoje só existe
+      fluxo do mês, sem saldo absoluto (exceto a carteira de dinheiro físico, que
+      nasce em zero por definição)
+- [ ] Card "disponível este mês": agrega o que sobra em cada categoria com
+      orçamento definido (D18/D22) + saldo de conta, num único número — sem isso o
+      orçamento só existe categoria por categoria, nunca como total
 
-**Entrega:** o total de despesa do mês bate com a realidade.
+**Entrega:** o total de despesa do mês bate com a realidade, e dá pra responder
+"quanto eu tenho livre agora" olhando um único número.
 
 ---
 
 ## Fase 3 — O painel que prevê
 
+- [ ] Flag `fixo` no orçamento por categoria: replica o valor esperado pros meses
+      seguintes até dezembro (critério exato da virada de ano em aberto — ver doc
+      10). Precursor manual, mais simples que detecção automática de recorrência
 - [ ] Detecção de recorrências (assinatura, conta fixa) por padrão no histórico
       importado
-- [ ] Parcelas de cartão (campo `parcela_atual`/`parcela_total`, se o CSV trouxer;
-      senão extrair da descrição) viram compromissos futuros
+- [ ] Parcelas de cartão (campo `parcela_atual`/`parcela_total`; o CSV do Nubank
+      provavelmente traz isso na própria descrição, formato tipo `1/10` — a
+      confirmar num CSV real, ver doc 10) viram compromissos futuros
 - [ ] Motor de projeção (doc 06 — a lógica em si não dependia de Pluggy)
 - [ ] Simulador
 
 **Entrega:** "se eu gastar X, o que acontece?" tem resposta — dentro do que o
 histórico importado permite prever.
+
+> Formalizado em `_bmad-output/planning-artifacts/briefs/brief-Cofre-2026-09-16/brief.md`.
 
 ---
 

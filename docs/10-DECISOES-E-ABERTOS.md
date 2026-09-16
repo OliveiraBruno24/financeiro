@@ -69,6 +69,34 @@ Vale-refeição, dinheiro vivo, conta de investimento não integrada. Entram com
 manual com lançamento na mão, ou ficam fora do sistema? Sugestão: uma conta manual
 "Carteira" resolve, e a Fase 6 (WhatsApp) torna o lançamento indolor.
 
+### A7 — Saldo de conta corrente/poupança: manual ou lido do CSV?
+
+Hoje nenhuma conta guarda saldo absoluto, só o fluxo do mês (RN implícita: a carteira
+de dinheiro físico é a única exceção, porque nasce em zero por definição — D16). Sem
+saldo, o painel não responde "quanto eu tenho". Duas opções: (a) valor informado
+manualmente pelo Bruno, um snapshot numa data, editável; (b) capturado automaticamente
+se o CSV de conta corrente do Nubank trouxer uma coluna de saldo — ainda não
+verificado. Formalizado em
+`_bmad-output/planning-artifacts/briefs/brief-Cofre-2026-09-16/brief.md`.
+
+### A8 — Flag `fixo`: onde vive e até quando repete
+
+Ideia do Bruno: uma flag booleana `fixo` evita recadastrar aluguel, internet etc. todo
+mês — quando marcada, o valor se replica automaticamente pros meses seguintes. Dois
+pontos em aberto: (1) a flag fica no **orçamento por categoria** (`orcamento_mensal`)
+ou no lançamento individual? A leitura do caso de uso (valor esperado, não transação
+ocorrida) aponta pro orçamento por categoria. (2) "replica até dezembro" é dezembro do
+ano corrente (para e precisa ser renovada na virada do ano) ou contínuo até
+desmarcar? Formalizado no mesmo brief do A7.
+
+### A9 — Formato da parcela na descrição do CSV do cartão
+
+O Bruno acredita que o CSV de cartão do Nubank traz a parcela na própria descrição da
+compra, no padrão `1/10`, `2/10` etc. — ainda não confirmado num CSV real (o arquivo
+de exemplo vive só na máquina local do Bruno, em `extratoBank/credit-card/`, fora do
+git). **Bloqueia** a extração automática de `parcela_atual`/`parcela_total` da Fase 3
+até ser confirmado.
+
 ---
 
 ## Riscos conhecidos
