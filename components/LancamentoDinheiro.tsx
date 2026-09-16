@@ -1,6 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { userAgent } from 'next/server';
 import { useState, useTransition } from 'react'
 
 type Categoria = { id: string; nome: string; tipo: 'despesa' | 'receita' | 'neutra'; ativa: boolean }
