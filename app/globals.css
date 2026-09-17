@@ -23,6 +23,7 @@
   --status-critico: #d03b3b;
   --trilha-medidor: #cde2fb;
   --realce: #fdf0b8;
+  --texto-previsto: #a16207;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -47,6 +48,7 @@
     --status-critico: #e66767;
     --trilha-medidor: #184f95;
     --realce: rgba(253, 240, 184, 0.16);
+    --texto-previsto: #fab219;
   }
 }
 * { box-sizing: border-box; }
@@ -308,3 +310,19 @@ a { color: var(--destaque); }
 }
 .realce { animation: realce-fade 1.6s ease-out; border-radius: 6px; }
 .grupo-categoria, .grafico-barra-linha { scroll-margin-top: 24px; scroll-margin-bottom: 24px; }
+
+/* Previsto tem cor própria: não é gasto (vermelho) nem entrada (verde) — é compromisso. */
+.valor-previsto { color: var(--texto-previsto); }
+
+/* Contador do orçamento: total orçado, total gasto e quanto disso já foi. */
+.orcamento-resumo {
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin: 12px 0 20px;
+}
+.orcamento-numeros { display: flex; flex-wrap: wrap; gap: 24px; margin-bottom: 10px; }
+.orcamento-numeros > div { display: flex; flex-direction: column; gap: 4px; }
+.orcamento-numeros span { font-size: 12px; color: var(--suave); text-transform: uppercase; letter-spacing: 0.05em; }
+.orcamento-numeros strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+.orcamento-resumo-nota { margin: 8px 0 0; font-size: 13px; color: var(--suave); }

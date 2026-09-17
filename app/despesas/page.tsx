@@ -4,10 +4,10 @@ import { db } from '@/lib/db'
 import { categoria as categoriaTabela } from '@/lib/db/schema'
 import { buscarDespesas, buscarCategoriasDespesa, categoriasSelecionaveisDespesa, agruparPorCategoria } from '@/lib/despesas'
 import { buscarPrevistas, mesesPorTransacao, totalPrevisto } from '@/lib/recorrencia'
-import { limitesDoMes } from '@/lib/orcamento'
+import { limitesDoMes, resumirOrcamento } from '@/lib/orcamento'
 import { resolverMes, rotuloMes } from '@/lib/periodo'
 import { formatarCentavos } from '@/lib/formato'
-import { corDaCategoria } from '@/lib/cores'
+import { corDaCategoria, corDoMedidor } from '@/lib/cores'
 import GraficoBarrasCategorias from '@/components/GraficoBarrasCategorias'
 import MedidorOrcamento from '@/components/MedidorOrcamento'
 import AtalhoCategoria from '@/components/AtalhoCategoria'
@@ -35,6 +35,14 @@ export default async function Despesas({ searchParams }: { searchParams: Promise
 
   const { porCategoria, semCategoria, ignoradas, totalGeralCentavos, totalCartaoCentavos } = agruparPorCategoria(linhas, categoriasDespesa)
   const categoriasSelecionaveis = categoriasSelecionaveisDespesa(todasCategorias)
+  // Categoria entra no orçamento se gastou algo, ou se está ativa e tem limite.
+  const medidores = porCategoria.filter((p) => {
+    const limite = limites.get(p.categoria.id)?.limiteCentavos
+    return p.totalCentavos > 0 || (p.categoria.ativa && limite != null)
+  })
+  // Mesmo conjunto dos medidores: o contador soma exatamente o que está listado abaixo dele.
+  const resumo = resumirOrcamento(medidores, limites)
+  const restanteCentavos = resumo.limiteTotalCentavos - resumo.gastoOrcadoCentavos
 
   return (
     <main>
@@ -45,9 +53,7 @@ export default async function Despesas({ searchParams }: { searchParams: Promise
         <div>
           <h1>Despesas</h1>
           <p className="sub">
-            {rotuloMes(mes, true)} · {formatarCentavos(totalGeralCentavos)} gastos
-            {totalCartaoCentavos > 0 && ` (${formatarCentavos(totalCartaoCentavos)} no cartão, pagos na fatura)`}
-            {previstoCentavos > 0 && ` · ${formatarCentavos(previstoCentavos)} previstos`}
+            {rotuloMes(mes, true)}
             {semCategoria.length > 0 &&
               ` — ${semCategoria.length} transaç${semCategoria.length === 1 ? 'ão' : 'ões'} sem categoria`}
           </p>
@@ -56,6 +62,28 @@ export default async function Despesas({ searchParams }: { searchParams: Promise
       </div>
 
       <SeletorMes meses={meses} mesSelecionado={mes} caminho="/despesas" />
+
+      <section className="cartoes">
+        <div className="cartao">
+          <span>Gastos</span>
+          <strong className="negativo">{formatarCentavos(totalGeralCentavos)}</strong>
+          {totalCartaoCentavos > 0 && (
+            <small className="cartao-nota">
+              inclui {formatarCentavos(totalCartaoCentavos)} no cartão, pagos na fatura
+            </small>
+          )}
+        </div>
+        <div className="cartao">
+          <span>Previstos</span>
+          <strong className="valor-previsto">{formatarCentavos(previstoCentavos)}</strong>
+          {previstas.length > 0 && (
+            <small className="cartao-nota">
+              {previstas.length} despesa{previstas.length === 1 ? '' : 's'} recorrente
+              {previstas.length === 1 ? '' : 's'} ainda por cair
+            </small>
+          )}
+        </div>
+      </section>
 
       {semCategoria.length > 0 && (
         <section>
@@ -114,12 +142,45 @@ export default async function Despesas({ searchParams }: { searchParams: Promise
       <section>
         <h2>Orçamento de {rotuloMes(mes)}</h2>
         <p className="dica">Conta o que foi gasto no mês, no débito e no cartão — mesmo o que só será pago na fatura seguinte.</p>
+
+        {resumo.pctUsado != null && (
+          <div className="orcamento-resumo">
+            <div className="orcamento-numeros">
+              <div>
+                <span>Orçado</span>
+                <strong>{formatarCentavos(resumo.limiteTotalCentavos)}</strong>
+              </div>
+              <div>
+                <span>Já gasto</span>
+                <strong className="negativo">{formatarCentavos(resumo.gastoOrcadoCentavos)}</strong>
+              </div>
+              <div>
+                <span>Usado</span>
+                <strong style={{ color: corDoMedidor(resumo.pctUsado) }}>{resumo.pctUsado}%</strong>
+              </div>
+            </div>
+            <div
+              className="medidor-trilha"
+              role="img"
+              aria-label={`${resumo.pctUsado}% do orçamento total de ${formatarCentavos(resumo.limiteTotalCentavos)}`}
+            >
+              <div
+                className="medidor-preenchimento"
+                style={{ width: `${Math.min(resumo.pctUsado, 100)}%`, background: corDoMedidor(resumo.pctUsado) }}
+              />
+            </div>
+            <p className="orcamento-resumo-nota">
+              {restanteCentavos >= 0
+                ? `${formatarCentavos(restanteCentavos)} livres`
+                : `estourou em ${formatarCentavos(Math.abs(restanteCentavos))}`}
+              {resumo.gastoForaCentavos > 0 &&
+                ` · ${formatarCentavos(resumo.gastoForaCentavos)} gastos em categoria sem limite, fora desta conta`}
+            </p>
+          </div>
+        )}
+
         <div className="medidores">
-          {porCategoria
-            .filter((p) => {
-              const limite = limites.get(p.categoria.id)?.limiteCentavos
-              return p.totalCentavos > 0 || (p.categoria.ativa && limite != null)
-            })
+          {medidores
             .map((p) => {
               const limite = limites.get(p.categoria.id)
               return (

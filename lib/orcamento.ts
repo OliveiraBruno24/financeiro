@@ -21,3 +21,47 @@ export async function limitesDoMes(mes: Mes): Promise<Map<string, LimiteDoMes>> 
   }
   return vigentes
 }
+
+export type ResumoOrcamento = {
+  /** Soma dos limites em vigor no mês. */
+  limiteTotalCentavos: number
+  /** Gasto só nas categorias que têm limite — é o que a % compara. */
+  gastoOrcadoCentavos: number
+  /**
+   * Gasto em categoria sem limite. Fica fora da %, senão ela mediria um gasto
+   * contra um limite que nunca cobriu esse gasto; aparece ao lado pra não sumir.
+   */
+  gastoForaCentavos: number
+  /** null quando não há limite nenhum: sem denominador não há porcentagem. */
+  pctUsado: number | null
+}
+
+/**
+ * Totais do orçamento do mês. Recebe a mesma lista que vira medidor na tela —
+ * assim o contador soma exatamente o que está listado logo abaixo dele.
+ */
+export function resumirOrcamento(
+  categorias: { categoria: { id: string }; totalCentavos: number }[],
+  limites: Map<string, LimiteDoMes>
+): ResumoOrcamento {
+  let limiteTotalCentavos = 0
+  let gastoOrcadoCentavos = 0
+  let gastoForaCentavos = 0
+
+  for (const { categoria, totalCentavos } of categorias) {
+    const limite = limites.get(categoria.id)?.limiteCentavos
+    if (limite == null) {
+      gastoForaCentavos += totalCentavos
+      continue
+    }
+    limiteTotalCentavos += limite
+    gastoOrcadoCentavos += totalCentavos
+  }
+
+  return {
+    limiteTotalCentavos,
+    gastoOrcadoCentavos,
+    gastoForaCentavos,
+    pctUsado: limiteTotalCentavos > 0 ? Math.round((gastoOrcadoCentavos / limiteTotalCentavos) * 100) : null,
+  }
+}

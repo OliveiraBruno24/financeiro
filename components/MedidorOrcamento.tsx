@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { corDoMedidor } from '@/lib/cores'
 import { formatarCentavos } from '@/lib/formato'
 import { rotuloMes } from '@/lib/mes'
 
@@ -17,12 +18,6 @@ type Props = {
   mes: string
   /** Mês em que o limite em vigor foi definido — se for anterior a `mes`, é herdado. */
   definidoEm: string | null
-}
-
-function corDoMedidor(pct: number) {
-  if (pct > 100) return 'var(--status-critico)'
-  if (pct >= 75) return 'var(--status-alerta)'
-  return 'var(--status-bom)'
 }
 
 export default function MedidorOrcamento({

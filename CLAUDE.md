@@ -56,7 +56,7 @@ CSV importados manualmente** (não mais Open Finance — ver D11), com:
 - [x] Importador do CSV de **conta corrente do Nubank** (`Data,Valor,Identificador,Descrição`), com dedup
 - [x] Upload pela tela (`/importar`) + criação de conta inline; aceita `.xlsx` além de `.csv` (`lib/importadores/xlsx.ts` converte a 1ª aba pra CSV antes de entrar no mesmo parser) — detecção automática de tipo só funciona pro CSV, xlsx exige confirmar o tipo manualmente
 - [x] Dashboard com totais (receitas/despesas/resultado) + extrato editável (categoria, ignorar)
-- [x] Tela `/despesas`: transações sem categoria com indicador visual, gráfico de barras por categoria, medidor de orçamento por categoria (editável), detalhe agrupado; o nome da categoria é atalho nos dois sentidos entre "Gasto por categoria" e "Detalhe", com realce que some sozinho (`components/AtalhoCategoria.tsx`)
+- [x] Tela `/despesas`: cards de Gastos (vermelho) e Previstos (amarelo) no topo, transações sem categoria com indicador visual, gráfico de barras por categoria, contador do orçamento (total orçado, total gasto e % usada — `resumirOrcamento` em `lib/orcamento.ts`, somando o mesmo conjunto que vira medidor; gasto em categoria sem limite fica fora da % e aparece à parte), medidor por categoria (editável), detalhe agrupado; o nome da categoria é atalho nos dois sentidos entre "Gasto por categoria" e "Detalhe", com realce que some sozinho (`components/AtalhoCategoria.tsx`)
 - [x] Importador do CSV de **cartão de crédito** do Nubank, com fatura por vencimento (D20–D23)
 - [ ] Importador do **Santander**
 - [x] Período por mês (abas) em dashboard e despesas; orçamento por mês (D18)
