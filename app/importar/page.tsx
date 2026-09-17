@@ -67,7 +67,11 @@ export default function Importar() {
       if (tipoArquivo === 'cartao') setVencimento((v) => v || vencimentoDoNomeArquivo(f.name) || '')
       return
     }
-    const formato = detectarFormato(await f.slice(0, 2048).text())
+    // O TXT do BB é ISO-8859-1; lido como UTF-8 o cabeçalho não casa.
+    const inicio = f.name.toLowerCase().endsWith('.txt')
+      ? new TextDecoder('iso-8859-1').decode(await f.slice(0, 2048).arrayBuffer())
+      : await f.slice(0, 2048).text()
+    const formato = detectarFormato(inicio)
     setDetectado(formato?.tipo ?? null)
     // Se o usuário ainda não escolheu, sugere o que foi detectado.
     if (formato && !tipoArquivo) setTipoArquivo(formato.tipo)
@@ -124,8 +128,8 @@ export default function Importar() {
 
   return (
     <main>
-      <h1>Importar CSV ou XLSX</h1>
-      <p className="sub">Extrato de conta ou fatura de cartão de crédito do Nubank.</p>
+      <h1>Importar extrato</h1>
+      <p className="sub">Nubank: extrato de conta ou fatura de cartão, em CSV ou XLSX. Banco do Brasil: fatura de cartão, em TXT.</p>
 
       <section>
         <h2>1. Tipo de arquivo</h2>
@@ -148,8 +152,8 @@ export default function Importar() {
 
       <section>
         <h2>2. Arquivo</h2>
-        <input type="file" accept=".csv,.xlsx" onChange={(e) => escolherArquivo(e.target.files?.[0] ?? null)} />
-        {detectado === null && <p className="erro">Formato de CSV não reconhecido.</p>}
+        <input type="file" accept=".csv,.xlsx,.txt" onChange={(e) => escolherArquivo(e.target.files?.[0] ?? null)} />
+        {detectado === null && <p className="erro">Formato não reconhecido.</p>}
         {detectado && !divergente && (
           <p className="dica">Detectado: {ROTULO_TIPO_ARQUIVO[detectado]}.</p>
         )}

@@ -99,13 +99,14 @@ export async function definirMeses(id: string, meses: Mes[]) {
 }
 
 /**
- * Compra parcelada no cartão: a descrição do Nubank traz "Parcela 7/12", ou
- * seja, esta é a 7ª de 12 e ainda faltam 5. Como cada parcela seguinte cai numa
+ * Compra parcelada no cartão: a descrição traz o número da parcela — "Parcela
+ * 7/12" no Nubank, "PARC 02/03" no TXT do Banco do Brasil —, ou seja, esta é a
+ * 7ª de 12 e ainda faltam 5. Como cada parcela seguinte cai numa
  * fatura futura, ela já é um compromisso conhecido — vira recorrência sozinha
  * na importação (só do cartão, e só em linha nova, pra nunca desfazer o que o
  * usuário editou à mão).
  */
-const PADRAO_PARCELA = /parcela\s+(\d{1,3})\s*\/\s*(\d{1,3})/i
+const PADRAO_PARCELA = /(?:parcela|parc)\.?\s*(\d{1,3})\s*\/\s*(\d{1,3})/i
 
 /** Teto de sanidade: acima disso "7/300" é outra coisa, não um parcelamento. */
 export const MAX_PARCELAS = 72
@@ -127,7 +128,14 @@ export function lerParcela(descricao: string): { atual: number; total: number } 
 export function baseDaParcela(descricao: string): string | null {
   const achado = PADRAO_PARCELA.exec(descricao)
   if (!achado) return null
-  return descricao.replace(achado[0], '').replace(/[\s\-–—·]+$/, '').trim().toLowerCase()
+  // Colapsa o espaço que sobra no lugar do número, senão "A PARC 02/03 B" e
+  // "A PARC 03/03 B" viram bases diferentes por causa de um espaço duplo.
+  return descricao
+    .replace(achado[0], ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/[\s\-–—·]+$/, '')
+    .trim()
+    .toLowerCase()
 }
 
 export type LinhaParcelada = { id: string; data: string; descricaoOriginal: string }
@@ -196,7 +204,11 @@ export function descricaoNoMes(descricao: string, mesOrigem: Mes, mes: Mes): str
   const projetada = atual + mesesEntre(mesOrigem, mes)
   if (total < 2 || atual < 1 || projetada <= atual || projetada > total) return descricao
 
-  return descricao.replace(achado[0], achado[0].replace(`${atual}`, `${projetada}`))
+  // Reconstrói a partir dos grupos capturados, mantendo o zero à esquerda:
+  // "PARC 02/03" vira "PARC 03/03", não "PARC 3/03".
+  const numeros = `${achado[1]}/${achado[2]}`
+  const novos = `${String(projetada).padStart(achado[1].length, '0')}/${achado[2]}`
+  return descricao.replace(achado[0], achado[0].replace(numeros, novos))
 }
 
 /**
@@ -230,4 +242,21 @@ export async function sincronizarParcelas(contaId: string) {
     }
   })
   return { parceladas: plano.size, previsoes }
+}
+
+/**
+ * Mês de competência de uma parcela: o da fatura em que ela está sendo cobrada,
+ * não o da compra. A fatura repete a data da COMPRA em toda parcela — no TXT do
+ * BB, a `PARC 04/10` de uma compra de junho aparece com data 08/06. Usar essa
+ * data empilharia todas as parcelas do mesmo plano no mês da compra (era o bug
+ * da Panvel: 01/03 e 02/03 no mesmo mês) e jogaria as previsões pra trás.
+ *
+ * Mantém o dia da compra, ajustado ao tamanho do mês, pra "cai todo dia X"
+ * continuar tendo sentido.
+ */
+export function dataDaParcelaNaFatura(dataCompra: string, vencimento: string): string {
+  const mes = vencimento.slice(0, 7)
+  const dia = Number(dataCompra.slice(8, 10))
+  const ultimoDia = new Date(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 0).getDate()
+  return `${mes}-${String(Math.min(dia, ultimoDia)).padStart(2, '0')}`
 }

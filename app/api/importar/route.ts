@@ -4,10 +4,11 @@ import { db } from '@/lib/db'
 import { categoria, conta, fatura, importacao, transacao, transacaoOverride } from '@/lib/db/schema'
 import { parseNubankConta } from '@/lib/importadores/nubank-conta'
 import { parseNubankCartao } from '@/lib/importadores/nubank-cartao'
+import { decodificarLatin1, parseBancoDoBrasilCartao } from '@/lib/importadores/bb-cartao'
 import { converterXlsxParaCsv } from '@/lib/importadores/xlsx'
 import { detectarFormato, ROTULO_TIPO_ARQUIVO, type TipoArquivo } from '@/lib/importadores/detectar'
 import { categoriaAutomatica } from '@/lib/regras'
-import { sincronizarParcelas } from '@/lib/recorrencia'
+import { dataDaParcelaNaFatura, lerParcela, sincronizarParcelas } from '@/lib/recorrencia'
 
 const TIPOS_CONTA_POR_ARQUIVO: Record<TipoArquivo, string[]> = {
   conta: ['corrente', 'poupanca'],
@@ -32,18 +33,25 @@ export async function POST(req: Request) {
     return erro('escolha se o arquivo é extrato de conta ou fatura de cartão')
   }
 
+  const nome = arquivo.name.toLowerCase()
   let texto: string
   try {
-    texto = arquivo.name.toLowerCase().endsWith('.xlsx')
-      ? await converterXlsxParaCsv(await arquivo.arrayBuffer())
-      : await arquivo.text()
+    if (nome.endsWith('.xlsx')) texto = await converterXlsxParaCsv(await arquivo.arrayBuffer())
+    // O TXT do BB vem em ISO-8859-1: lido como UTF-8, os acentos viram lixo e o
+    // cabeçalho deixa de ser reconhecido.
+    else if (nome.endsWith('.txt')) texto = decodificarLatin1(await arquivo.arrayBuffer())
+    else texto = await arquivo.text()
   } catch (e) {
-    return erro(e instanceof Error ? e.message : 'não foi possível ler o arquivo xlsx')
+    return erro(e instanceof Error ? e.message : 'não foi possível ler o arquivo')
   }
 
   // O usuário diz o tipo, o sistema confere pelo cabeçalho — os dois têm que bater.
   const formato = detectarFormato(texto)
-  if (!formato) return erro('formato não reconhecido (hoje: extrato de conta ou fatura de cartão do Nubank, em CSV ou xlsx)')
+  if (!formato) {
+    return erro(
+      'formato não reconhecido (hoje: extrato de conta e fatura de cartão do Nubank em CSV ou xlsx, e fatura de cartão do Banco do Brasil em TXT)'
+    )
+  }
   if (formato.tipo !== tipoArquivo) {
     return erro(
       `você escolheu ${ROTULO_TIPO_ARQUIVO[tipoArquivo]}, mas o arquivo parece ser ${ROTULO_TIPO_ARQUIVO[formato.tipo]}`
@@ -61,7 +69,12 @@ export async function POST(req: Request) {
 
   let linhas
   try {
-    linhas = tipoArquivo === 'cartao' ? parseNubankCartao(texto) : parseNubankConta(texto)
+    linhas =
+      formato.id === 'bb-cartao'
+        ? parseBancoDoBrasilCartao(texto)
+        : tipoArquivo === 'cartao'
+          ? parseNubankCartao(texto)
+          : parseNubankConta(texto)
   } catch (e) {
     return erro(e instanceof Error ? e.message : 'não foi possível ler o arquivo')
   }
@@ -107,13 +120,18 @@ export async function POST(req: Request) {
 
     for (const l of novas) {
       const id = randomUUID()
+      // Parcela é cobrada na fatura, não na data da compra — que a fatura repete
+      // igual em todas elas. Sem isso, as parcelas do mesmo plano empilham no mês
+      // da compra. A data original fica no payload bruto.
+      const parcelada = tipoArquivo === 'cartao' && lerParcela(l.descricaoOriginal) !== null
+      const data = parcelada ? dataDaParcelaNaFatura(l.data, vencimento as string) : l.data
       tx.insert(transacao)
         .values({
           id,
           contaId,
           importacaoId,
           identificadorExterno: l.identificadorExterno,
-          data: l.data,
+          data,
           valorCentavos: l.valorCentavos,
           descricaoOriginal: l.descricaoOriginal,
           payloadBruto: JSON.stringify(l.payloadBruto),
