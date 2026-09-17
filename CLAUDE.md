@@ -56,7 +56,7 @@ CSV importados manualmente** (não mais Open Finance — ver D11), com:
 - [x] Importador do CSV de **conta corrente do Nubank** (`Data,Valor,Identificador,Descrição`), com dedup
 - [x] Upload pela tela (`/importar`) + criação de conta inline; aceita `.xlsx` além de `.csv` (`lib/importadores/xlsx.ts` converte a 1ª aba pra CSV antes de entrar no mesmo parser) — detecção automática de tipo só funciona pro CSV, xlsx exige confirmar o tipo manualmente
 - [x] Dashboard com totais (receitas/despesas/resultado) + extrato editável (categoria, ignorar)
-- [x] Tela `/despesas`: transações sem categoria com indicador visual, gráfico de barras por categoria, medidor de orçamento por categoria (editável), detalhe agrupado
+- [x] Tela `/despesas`: transações sem categoria com indicador visual, gráfico de barras por categoria, medidor de orçamento por categoria (editável), detalhe agrupado; o nome da categoria é atalho nos dois sentidos entre "Gasto por categoria" e "Detalhe", com realce que some sozinho (`components/AtalhoCategoria.tsx`)
 - [x] Importador do CSV de **cartão de crédito** do Nubank, com fatura por vencimento (D20–D23)
 - [ ] Importador do **Santander**
 - [x] Período por mês (abas) em dashboard e despesas; orçamento por mês (D18)
@@ -84,6 +84,7 @@ CSV importados manualmente** (não mais Open Finance — ver D11), com:
 - Extratos CSV reais (pasta `extratoBank/`) e o banco (`data/`) nunca vão pro git — já no `.gitignore`. Contêm dado financeiro real (nomes, CPFs parciais, números de conta de terceiros em Pix).
 - Duas visões, não misturar: **caixa** (`lib/extrato.ts` + `lib/fatura.ts`, dashboard) e **consumo** (`lib/despesas.ts`, despesas e orçamento).
 - Toda query de tela recebe o `mes` e filtra `data >= 'YYYY-MM-01' AND data < próximo mês`.
+- Não rodar `npm run build` com o `npm run dev` no ar: os dois usam `.next` e o build troca os chunks debaixo do servidor de dev, que passa a servir 404 de JS — a página abre mas não hidrata, e nada clicável funciona. Parar o dev antes, ou `rm -rf .next` e reiniciar.
 - Migração nova do drizzle-kit: conferir se o `when` no `_journal.json` é maior que o da anterior (a 0001 tem `when` no futuro; se for menor, o migrator pula a migração em silêncio).
 - Nunca commitar segredos. Só variável de ambiente (`.env.local`, fora do git).
 

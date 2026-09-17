@@ -1,9 +1,14 @@
 import { formatarCentavos } from '@/lib/formato'
+import AtalhoCategoria from '@/components/AtalhoCategoria'
 
 type Item = {
   nome: string
   totalCentavos: number
   corVar: string
+  /** id da linha, pra que outra seção consiga rolar até ela. Opcional. */
+  id?: string
+  /** Se vier, o nome vira atalho que rola até este id. Opcional. */
+  alvoId?: string
 }
 
 export default function GraficoBarrasCategorias({
@@ -23,10 +28,16 @@ export default function GraficoBarrasCategorias({
   return (
     <div className="grafico-barras">
       {comValor.map((item) => (
-        <div className="grafico-barra-linha" key={item.nome}>
+        <div className="grafico-barra-linha" id={item.id} key={item.nome}>
           <span className="grafico-barra-rotulo">
             <span className="ponto-legenda" style={{ background: item.corVar }} />
-            {item.nome}
+            {item.alvoId ? (
+              <AtalhoCategoria alvo={item.alvoId} titulo={`Ir para ${item.nome} no detalhe`}>
+                {item.nome}
+              </AtalhoCategoria>
+            ) : (
+              item.nome
+            )}
           </span>
           <div className="grafico-barra-trilha">
             <div

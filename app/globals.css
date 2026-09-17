@@ -22,6 +22,7 @@
   --status-alerta: #fab219;
   --status-critico: #d03b3b;
   --trilha-medidor: #cde2fb;
+  --realce: #fdf0b8;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -45,6 +46,7 @@
     --status-alerta: #fab219;
     --status-critico: #e66767;
     --trilha-medidor: #184f95;
+    --realce: rgba(253, 240, 184, 0.16);
   }
 }
 * { box-sizing: border-box; }
@@ -284,3 +286,25 @@ a { color: var(--destaque); }
 .tabela tr.prevista .ponto-legenda { margin-right: 6px; }
 .tabela tr.prevista td.negativo { opacity: 0.8; }
 .total-previsto { margin-top: 12px; font-size: 14px; color: var(--suave); }
+
+/* Atalho entre "Gasto por categoria" e "Detalhe": o nome da categoria leva ao par
+   na outra seção e pisca ali, pra não ter que caçar a mesma linha na rolagem. */
+.atalho-categoria {
+  background: transparent;
+  color: inherit;
+  border: 0;
+  border-radius: 4px;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.atalho-categoria:hover { text-decoration: underline; }
+
+/* box-shadow em vez de padding: o realce transborda sem empurrar o layout. */
+@keyframes realce-fade {
+  from { background-color: var(--realce); box-shadow: 0 0 0 8px var(--realce); }
+  to { background-color: transparent; box-shadow: 0 0 0 8px transparent; }
+}
+.realce { animation: realce-fade 1.6s ease-out; border-radius: 6px; }
+.grupo-categoria, .grafico-barra-linha { scroll-margin-top: 24px; scroll-margin-bottom: 24px; }

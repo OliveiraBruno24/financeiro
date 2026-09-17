@@ -10,6 +10,7 @@ import { formatarCentavos } from '@/lib/formato'
 import { corDaCategoria } from '@/lib/cores'
 import GraficoBarrasCategorias from '@/components/GraficoBarrasCategorias'
 import MedidorOrcamento from '@/components/MedidorOrcamento'
+import AtalhoCategoria from '@/components/AtalhoCategoria'
 import LinhaTransacao from '@/components/LinhaTransacao'
 import PainelIgnoradas from '@/components/PainelIgnoradas'
 import RemoverPrevista from '@/components/RemoverPrevista'
@@ -104,6 +105,8 @@ export default async function Despesas({ searchParams }: { searchParams: Promise
             nome: p.categoria.nome,
             totalCentavos: p.totalCentavos,
             corVar: corDaCategoria(p.categoria.corSlot),
+            id: `grafico-${p.categoria.id}`,
+            alvoId: `detalhe-${p.categoria.id}`,
           }))}
         />
       </section>
@@ -192,10 +195,16 @@ export default async function Despesas({ searchParams }: { searchParams: Promise
           .filter((p) => p.transacoes.length > 0)
           .sort((a, b) => b.totalCentavos - a.totalCentavos)
           .map((p) => (
-            <div className="grupo-categoria" key={p.categoria.id}>
+            <div className="grupo-categoria" id={`detalhe-${p.categoria.id}`} key={p.categoria.id}>
               <div className="grupo-categoria-titulo">
                 <span className="ponto-legenda" style={{ background: corDaCategoria(p.categoria.corSlot) }} />
-                {p.categoria.nome}
+                <AtalhoCategoria
+                  alvo={`grafico-${p.categoria.id}`}
+                  titulo={`Ir para ${p.categoria.nome} no gráfico`}
+                  bloco="center"
+                >
+                  {p.categoria.nome}
+                </AtalhoCategoria>
                 {!p.categoria.ativa && <span className="etiqueta">desativada</span>}
                 <span className="grupo-categoria-total">{formatarCentavos(p.totalCentavos)}</span>
               </div>
