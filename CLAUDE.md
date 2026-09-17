@@ -84,6 +84,10 @@ CSV importados manualmente** (não mais Open Finance — ver D11), com:
 - Extratos CSV reais (pasta `extratoBank/`) e o banco (`data/`) nunca vão pro git — já no `.gitignore`. Contêm dado financeiro real (nomes, CPFs parciais, números de conta de terceiros em Pix).
 - Duas visões, não misturar: **caixa** (`lib/extrato.ts` + `lib/fatura.ts`, dashboard) e **consumo** (`lib/despesas.ts`, despesas e orçamento).
 - Toda query de tela recebe o `mes` e filtra `data >= 'YYYY-MM-01' AND data < próximo mês`.
+- O `.mcp.json` aponta o servidor MCP do GitNexus pro binário global: precisa de
+  `npm i -g gitnexus@1.6.12` na máquina. Com `npx` o start estourava o timeout de
+  30s do MCP (o pacote tem 230MB). Sem o global, o MCP não conecta, mas o CLI
+  segue funcionando por `node .gitnexus/run.cjs <comando>` ou `npx gitnexus@1.6.12`.
 - Não rodar `npm run build` com o `npm run dev` no ar: os dois usam `.next` e o build troca os chunks debaixo do servidor de dev, que passa a servir 404 de JS — a página abre mas não hidrata, e nada clicável funciona. Parar o dev antes, ou `rm -rf .next` e reiniciar.
 - Migração nova do drizzle-kit: conferir se o `when` no `_journal.json` é maior que o da anterior (a 0001 tem `when` no futuro; se for menor, o migrator pula a migração em silêncio).
 - Nunca commitar segredos. Só variável de ambiente (`.env.local`, fora do git).
