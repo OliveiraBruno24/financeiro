@@ -4,8 +4,10 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:rede": "next dev -H 0.0.0.0",
     "build": "next build",
     "start": "next start",
+    "start:rede": "next start -H 0.0.0.0",
     "db:gerar": "drizzle-kit generate",
     "db:migrar": "tsx scripts/migrar.ts"
   },

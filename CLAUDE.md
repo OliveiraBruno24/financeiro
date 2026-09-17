@@ -93,6 +93,11 @@ CSV importados manualmente** (não mais Open Finance — ver D11), com:
   `npm i -g gitnexus@1.6.12` na máquina. Com `npx` o start estourava o timeout de
   30s do MCP (o pacote tem 230MB). Sem o global, o MCP não conecta, mas o CLI
   segue funcionando por `node .gitnexus/run.cjs <comando>` ou `npx gitnexus@1.6.12`.
+- Acesso de outro PC na mesma rede: `npm run dev:rede` (ou `npm run start:rede`, depois
+  de `npm run build`) sobe em `0.0.0.0`, e o `next.config.ts` lê os IPv4 da máquina pra
+  preencher `allowedDevOrigins` — sem isso o Next recusa requisição de Origin diferente
+  de localhost em dev. O `npm run dev` normal continua só em localhost, de propósito:
+  **o painel não tem autenticação**, então expor na rede é um ato deliberado, não o padrão.
 - Não rodar `npm run build` com o `npm run dev` no ar: os dois usam `.next` e o build troca os chunks debaixo do servidor de dev, que passa a servir 404 de JS — a página abre mas não hidrata, e nada clicável funciona. Parar o dev antes, ou `rm -rf .next` e reiniciar.
 - Migração nova do drizzle-kit: conferir se o `when` no `_journal.json` é maior que o da anterior (a 0001 tem `when` no futuro; se for menor, o migrator pula a migração em silêncio).
 - Nunca commitar segredos. Só variável de ambiente (`.env.local`, fora do git).
