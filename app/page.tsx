@@ -36,6 +36,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
           </p>
         </div>
         <nav className="links-topo">
+          <Link href={`/neutros?mes=${mes}`}>Neutros</Link>
           <Link href="/categorias">Categorias</Link>
           <Link href="/importar">Importar CSV</Link>
         </nav>
