@@ -32,6 +32,13 @@ export function proximoMes(mes: Mes): Mes {
   return m === 12 ? `${ano + 1}-01` : `${ano}-${String(m + 1).padStart(2, '0')}`
 }
 
+/** Quantos meses de `de` até `ate` (negativo se `ate` for anterior). */
+export function mesesEntre(de: Mes, ate: Mes): number {
+  const [anoDe, mesDe] = de.split('-').map(Number)
+  const [anoAte, mesAte] = ate.split('-').map(Number)
+  return (anoAte - anoDe) * 12 + (mesAte - mesDe)
+}
+
 /** Intervalo [inicio, fim) em datas ISO — `data >= inicio AND data < fim`. */
 export function intervaloDoMes(mes: Mes) {
   return { inicio: `${mes}-01`, fim: `${proximoMes(mes)}-01` }

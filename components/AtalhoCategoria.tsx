@@ -25,9 +25,14 @@ export default function AtalhoCategoria({ alvo, titulo, bloco = 'start', childre
 
   useEffect(() => () => window.clearTimeout(temporizador.current), [])
 
-  function ir() {
+  function ir(evento: React.MouseEvent) {
+    // O título do grupo dobra ao ser clicado; no nome, o clique é só o atalho.
+    evento.stopPropagation()
     const elemento = document.getElementById(alvo)
     if (!elemento) return
+
+    // Grupo fechado se abre pra receber quem chegou pelo atalho.
+    elemento.dispatchEvent(new CustomEvent('cofre:realce'))
 
     const reduzir = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     elemento.scrollIntoView({ behavior: reduzir ? 'auto' : 'smooth', block: bloco })

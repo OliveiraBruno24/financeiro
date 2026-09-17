@@ -11,6 +11,7 @@ import { corDaCategoria, corDoMedidor } from '@/lib/cores'
 import GraficoBarrasCategorias from '@/components/GraficoBarrasCategorias'
 import MedidorOrcamento from '@/components/MedidorOrcamento'
 import AtalhoCategoria from '@/components/AtalhoCategoria'
+import GrupoColapsavel from '@/components/GrupoColapsavel'
 import LinhaTransacao from '@/components/LinhaTransacao'
 import PainelIgnoradas from '@/components/PainelIgnoradas'
 import RemoverPrevista from '@/components/RemoverPrevista'
@@ -226,7 +227,7 @@ export default async function Despesas({ searchParams }: { searchParams: Promise
                       {p.categoriaNome && (
                         <span className="ponto-legenda" style={{ background: corDaCategoria(p.categoriaCorSlot) }} />
                       )}
-                      {p.descricaoOriginal}
+                      {p.descricao}
                       <span className="etiqueta">previsto</span>
                     </td>
                     <td>{p.contaNome}</td>
@@ -256,19 +257,24 @@ export default async function Despesas({ searchParams }: { searchParams: Promise
           .filter((p) => p.transacoes.length > 0)
           .sort((a, b) => b.totalCentavos - a.totalCentavos)
           .map((p) => (
-            <div className="grupo-categoria" id={`detalhe-${p.categoria.id}`} key={p.categoria.id}>
-              <div className="grupo-categoria-titulo">
-                <span className="ponto-legenda" style={{ background: corDaCategoria(p.categoria.corSlot) }} />
-                <AtalhoCategoria
-                  alvo={`grafico-${p.categoria.id}`}
-                  titulo={`Ir para ${p.categoria.nome} no gráfico`}
-                  bloco="center"
-                >
-                  {p.categoria.nome}
-                </AtalhoCategoria>
-                {!p.categoria.ativa && <span className="etiqueta">desativada</span>}
-                <span className="grupo-categoria-total">{formatarCentavos(p.totalCentavos)}</span>
-              </div>
+            <GrupoColapsavel
+              key={p.categoria.id}
+              id={`detalhe-${p.categoria.id}`}
+              titulo={
+                <>
+                  <span className="ponto-legenda" style={{ background: corDaCategoria(p.categoria.corSlot) }} />
+                  <AtalhoCategoria
+                    alvo={`grafico-${p.categoria.id}`}
+                    titulo={`Ir para ${p.categoria.nome} no gráfico`}
+                    bloco="center"
+                  >
+                    {p.categoria.nome}
+                  </AtalhoCategoria>
+                  {!p.categoria.ativa && <span className="etiqueta">desativada</span>}
+                  <span className="grupo-categoria-total">{formatarCentavos(p.totalCentavos)}</span>
+                </>
+              }
+            >
               <div className="rolagem-tabela">
                 <table className="tabela">
                   <tbody>
@@ -295,7 +301,7 @@ export default async function Despesas({ searchParams }: { searchParams: Promise
                   </tbody>
                 </table>
               </div>
-            </div>
+            </GrupoColapsavel>
             ))}
         </section>
       )}

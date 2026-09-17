@@ -1,11 +1,15 @@
 import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { transacao } from '@/lib/db/schema'
-import { definirMeses } from '@/lib/recorrencia'
+import { definirMeses, MAX_PARCELAS } from '@/lib/recorrencia'
 import { mesValido } from '@/lib/mes'
 
-/** Teto de segurança: o seletor da tela oferece 12 meses, isto só barra corpo malformado. */
-const MAX_MESES = 24
+/**
+ * Teto de segurança contra corpo malformado. Acompanha `MAX_PARCELAS`: um
+ * parcelamento longo importado do cartão precisa poder ser salvo de volta
+ * quando o usuário abrir o seletor e clicar em Salvar.
+ */
+const MAX_MESES = MAX_PARCELAS
 
 /**
  * Define em que meses a despesa se repete (D24). Substitui o conjunto inteiro:

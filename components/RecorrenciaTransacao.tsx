@@ -44,6 +44,10 @@ export default function RecorrenciaTransacao({ id, dataOrigem, mesesIniciais }: 
     })
   }
 
+  // Parcelamento longo atravessa o ano: esses meses continuam valendo, mas o
+  // seletor só desenha um ano — sem este aviso o botão diria "· 7" sem nada marcado.
+  const foraDoAno = [...selecionados].filter((m) => !m.startsWith(`${ano}-`)).sort()
+
   /** Do mês seguinte ao da origem até dezembro — o caso comum de conta fixa. */
   function ateDezembro() {
     setSelecionados(new Set(mesesDoAno.filter((m) => m > mesOrigem)))
@@ -115,6 +119,12 @@ export default function RecorrenciaTransacao({ id, dataOrigem, mesesIniciais }: 
               )
             })}
           </div>
+          {foraDoAno.length > 0 && (
+            <p className="dica">
+              Mais {foraDoAno.length} {foraDoAno.length === 1 ? 'mês' : 'meses'} fora de {ano} (até{' '}
+              {rotuloMes(foraDoAno[foraDoAno.length - 1])}) — valem igual, mas só aparecem aqui no ano deles.
+            </p>
+          )}
           <div className="recorrencia-atalhos">
             <button type="button" className="botao-link" onClick={ateDezembro} disabled={salvando}>
               Até dezembro
