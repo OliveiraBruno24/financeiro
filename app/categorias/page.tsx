@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { asc, eq, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { categoria, transacaoOverride } from '@/lib/db/schema'
@@ -23,9 +22,6 @@ export default async function Categorias() {
 
   return (
     <main>
-      <p>
-        <Link href="/">← Dashboard</Link>
-      </p>
       <h1>Categorias</h1>
       <p className="sub">
         Criar, editar e desativar. Desativar não apaga nada: o histórico continua com a categoria.

@@ -6,7 +6,7 @@ import { conta, transacao, transacaoOverride } from '@/lib/db/schema'
  * Saldo atual de uma conta (CAP-1): saldo de referência manual + transações
  * estritamente posteriores à data do snapshot (o snapshot já reflete o dia
  * informado, então essa data não entra na soma). Ignoradas não contam —
- * mesma regra de `saldoDinheiroAte` (`lib/extrato.ts`).
+ * mesma regra de `dinheiroNoMes` (`lib/extrato.ts`).
  *
  * Conta sem saldo informado (`saldoManualData` nulo) retorna `null` — não
  * quebra nada em conta que nunca recebeu um saldo de referência.

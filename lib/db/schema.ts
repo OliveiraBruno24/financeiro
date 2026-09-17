@@ -128,3 +128,14 @@ export const transacaoRecorrencia = sqliteTable(
   },
   (t) => ({ pk: primaryKey({ columns: [t.transacaoId, t.mes] }) })
 )
+
+/**
+ * Mês fechado pelo usuário (D26). Sai das abas da tela principal, mas continua
+ * consultável em `/historico`, de onde pode voltar. É só a marca de fechamento:
+ * nenhuma transação é alterada, movida ou apagada por finalizar um mês.
+ */
+export const mesFinalizado = sqliteTable('mes_finalizado', {
+  /** 'YYYY-MM' */
+  mes: text('mes').primaryKey(),
+  finalizadoEm: integer('finalizado_em', { mode: 'timestamp' }).notNull(),
+})

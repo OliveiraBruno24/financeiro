@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { buscarReceitas, buscarCategoriasReceita } from '@/lib/receitas'
 import { agruparPorCategoria } from '@/lib/despesas'
 import { resolverMes, rotuloMes } from '@/lib/periodo'
@@ -19,9 +18,6 @@ export default async function Receitas({ searchParams }: { searchParams: Promise
 
   return (
     <main>
-      <p>
-        <Link href={`/?mes=${mes}`}>← Dashboard</Link>
-      </p>
       <div className="topo">
         <div>
           <h1>Receitas</h1>

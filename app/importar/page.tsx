@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   detectarFormato,
@@ -125,9 +124,6 @@ export default function Importar() {
 
   return (
     <main>
-      <p>
-        <Link href="/">← Dashboard</Link>
-      </p>
       <h1>Importar CSV ou XLSX</h1>
       <p className="sub">Extrato de conta ou fatura de cartão de crédito do Nubank.</p>
 

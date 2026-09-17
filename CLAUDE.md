@@ -47,6 +47,7 @@ CSV importados manualmente** (não mais Open Finance — ver D11), com:
 | D22 | **Orçamento usa a visão de consumo**: compra no cartão consome a meta no mês da compra, mesmo sendo paga só na fatura. O medidor divide a barra em à vista (sólido) e cartão (listrado). Tela `/despesas` = consumo; dashboard = caixa. |
 | D24 | **Despesa recorrente ≠ transação.** Marcar uma despesa como recorrente grava só o vínculo `transacao_recorrencia (transacao_id, mes)` — nada é escrito em `transacao`, porque o dinheiro ainda não se moveu. A previsão aparece na seção "Previstos" de `/despesas` do mês, e fica **fora** do total gasto, do orçamento, do saldo e do balanço; quando o extrato do mês for importado, a transação real entra sozinha e não duplica nada. Descrição, valor, conta e categoria são sempre lidos da transação de origem, então recategorizar a origem conserta todas as previsões de uma vez; origem ignorada ou de categoria neutra deixa de gerar previsão. |
 | D25 | **Parcelamento do cartão vira recorrência sozinho** (`planejarParcelas` + `sincronizarParcelas`). Descrição com `Parcela 4/6` prevê os meses que faltam (2, no exemplo). O plano é calculado sobre a **conta inteira**, não linha a linha, e roda a cada importação de fatura — por isso: (a) linha importada antes da regra também ganha previsão (backfill), (b) quando a fatura seguinte traz a `5/6` de verdade, ela vira a âncora e apaga a previsão que a `4/6` tinha criado — o arquivo do banco manda, não a projeção, e (c) mês que já tem a parcela real não recebe previsão, então nunca aparecem as duas versões juntas. Agrupa por descrição-sem-o-número + total, então dois parcelamentos da mesma loja não se misturam. Em linha parcelada a importação reescreve os meses; recorrência marcada à mão em linha não-parcelada fica intacta. A previsão exibe o número andado com o mês (`descricaoNoMes`); na dúvida mostra a descrição original. ⚠️ A âncora é o mês de `transacao.data`: se o extrato repetir a data da COMPRA em toda parcela em vez da data da fatura, as previsões caem em meses errados — conferir num arquivo real antes de confiar. |
+| D26 | **Finalizar o mês** é só uma marca (`mes_finalizado`), nunca uma alteração de dado: o mês sai das abas da tela principal e passa a viver em `/historico`, de onde volta com "Reavaliar". Nenhuma transação é movida ou apagada. Botão verde no canto superior direito do dashboard, com confirmação Sim/Não e o texto miúdo explicando pra onde o mês vai. |
 | D23 | Importação exige o **tipo do arquivo** (extrato de conta / fatura de cartão) escolhido pelo usuário, e o servidor confere pelo cabeçalho (`lib/importadores/detectar.ts`); se não bater, recusa. A conta também precisa ser do tipo compatível. CSV do cartão não tem ID: dedup por data+descrição+valor+ordem de ocorrência. |
 
 ## Estado atual
@@ -56,7 +57,10 @@ CSV importados manualmente** (não mais Open Finance — ver D11), com:
 - [x] Schema SQLite (`lib/db/schema.ts`): `conta`, `transacao`, `transacao_override`, `categoria`, `importacao`
 - [x] Importador do CSV de **conta corrente do Nubank** (`Data,Valor,Identificador,Descrição`), com dedup
 - [x] Upload pela tela (`/importar`) + criação de conta inline; aceita `.xlsx` além de `.csv` (`lib/importadores/xlsx.ts` converte a 1ª aba pra CSV antes de entrar no mesmo parser) — detecção automática de tipo só funciona pro CSV, xlsx exige confirmar o tipo manualmente
-- [x] Dashboard com totais (receitas/despesas/resultado) + extrato editável (categoria, ignorar)
+- [x] Dashboard com totais (receitas/despesas/resultado) + extrato editável (categoria, ignorar); o cartão "Dinheiro físico" mostra o movimento **do mês**, não o saldo acumulado — antes um gasto em espécie de agosto seguia aparecendo em setembro e outubro
+- [x] Menu lateral recolhível em todas as telas (`components/MenuLateral.tsx`), com a escolha guardada em `localStorage`. "Perfil" e "Sair" já aparecem desligados, como gancho do login que vem a seguir
+- [x] Finalizar mês + tela `/historico` (D26): botão verde no dashboard, confirmação Sim/Não, e "Reavaliar" pra devolver o mês
+- [x] Abas de mês começam no mês atual, com os seguintes à direita e os passados depois (`ordenarMesesParaAbas`)
 - [x] Tela `/despesas`: cards de Gastos (vermelho) e Previstos (amarelo) no topo, transações sem categoria com indicador visual, gráfico de barras por categoria, contador do orçamento (total orçado, total gasto e % usada — `resumirOrcamento` em `lib/orcamento.ts`, somando o mesmo conjunto que vira medidor; gasto em categoria sem limite fica fora da % e aparece à parte), medidor por categoria (editável), detalhe agrupado e dobrável (clicar na faixa do título abre/fecha o grupo — `components/GrupoColapsavel.tsx`); o nome da categoria é atalho nos dois sentidos entre "Gasto por categoria" e "Detalhe", com realce que some sozinho (`components/AtalhoCategoria.tsx`)
 - [x] Importador do CSV de **cartão de crédito** do Nubank, com fatura por vencimento (D20–D23)
 - [ ] Importador do **Santander**
@@ -113,6 +117,7 @@ financeiro/
 │   ├── receitas/page.tsx          receitas do mês: mesmo layout de despesas, sem orçamento
 │   ├── neutros/page.tsx           lançamentos neutros do mês, pra revisar e recategorizar
 │   ├── categorias/page.tsx        gerenciar categorias
+│   ├── historico/page.tsx         meses finalizados, com opção de reavaliar (D26)
 │   ├── importar/page.tsx          upload de CSV
 │   └── api/
 │       ├── categorias/            POST criar · [id] PATCH editar/ativar/desativar
@@ -137,6 +142,7 @@ financeiro/
 │   ├── despesas.ts / extrato.ts   queries por mês + totais
 │   ├── receitas.ts                queries de receita por mês (reaproveita agruparPorCategoria)
 │   ├── neutros.ts                 lançamentos neutros do mês, agrupados por categoria
+│   ├── finalizacao.ts             marca de mês finalizado + resumo do histórico (D26)
 │   ├── recorrencia.ts             despesas recorrentes: meses marcados e previstos do mês (D24)
 │   ├── saldo.ts / disponivel.ts   saldo de conta manual + agregado (usado na seção "Contas")
 ├── scripts/migrar.ts              roda migrações + semeia categorias padrão

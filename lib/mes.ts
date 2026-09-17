@@ -44,6 +44,18 @@ export function intervaloDoMes(mes: Mes) {
   return { inicio: `${mes}-01`, fim: `${proximoMes(mes)}-01` }
 }
 
+/**
+ * Ordem das abas: o mês atual primeiro, depois os seguintes pra direita, e por
+ * último os passados do mais recente pro mais antigo. Cronológico puro deixaria
+ * o mês de hoje perdido no meio da fila.
+ */
+export function ordenarMesesParaAbas(meses: Mes[], atual: Mes = mesAtual()): Mes[] {
+  const futuros = meses.filter((m) => m > atual).sort()
+  const passados = meses.filter((m) => m < atual).sort().reverse()
+  const hoje = meses.filter((m) => m === atual)
+  return [...hoje, ...futuros, ...passados]
+}
+
 export function rotuloMes(mes: Mes, longo = false) {
   const [ano, m] = mes.split('-').map(Number)
   if (longo) {

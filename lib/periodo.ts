@@ -1,14 +1,16 @@
 import { sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { fatura, transacao, transacaoRecorrencia } from '@/lib/db/schema'
-import { mesAtual, mesValido, type Mes } from '@/lib/mes'
+import { mesesFinalizados } from '@/lib/finalizacao'
+import { mesAtual, mesValido, ordenarMesesParaAbas, type Mes } from '@/lib/mes'
 
 export * from '@/lib/mes'
 
 /**
- * Meses com movimento, do mais recente pro mais antigo, sempre incluindo o atual.
+ * Meses com movimento, na ordem das abas (atual primeiro — ver `ordenarMesesParaAbas`).
  * Movimento é transação, vencimento de fatura ou despesa recorrente prevista (D24)
  * — sem o último, um mês futuro só com previsão não teria aba pra ser aberto.
+ * Mês finalizado (D26) fica fora: ele vive em `/historico` até ser reaberto.
  */
 export async function listarMeses(): Promise<Mes[]> {
   const linhas = await db
@@ -21,7 +23,8 @@ export async function listarMeses(): Promise<Mes[]> {
   const previstos = await db.selectDistinct({ mes: transacaoRecorrencia.mes }).from(transacaoRecorrencia)
   const meses = new Set([...linhas, ...vencimentos, ...previstos].map((l) => l.mes))
   meses.add(mesAtual())
-  return [...meses].sort().reverse()
+  const finalizados = await mesesFinalizados()
+  return ordenarMesesParaAbas([...meses].filter((m) => !finalizados.has(m)))
 }
 
 /**
@@ -32,8 +35,7 @@ export async function resolverMes(parametro: string | string[] | undefined) {
   const meses = await listarMeses()
   if (mesValido(parametro)) {
     if (!meses.includes(parametro)) meses.push(parametro)
-    meses.sort().reverse()
-    return { mes: parametro, meses }
+    return { mes: parametro, meses: ordenarMesesParaAbas(meses) }
   }
   const atual = mesAtual()
   const comDados = await db
@@ -44,8 +46,9 @@ export async function resolverMes(parametro: string | string[] | undefined) {
     .select({ n: sql<number>`count(*)` })
     .from(fatura)
     .where(sql`substr(${fatura.vencimento}, 1, 7) = ${atual}`)
-  const temDados = comDados[0].n > 0 || faturasNoMes[0].n > 0
+  // `meses` já exclui finalizado, então o padrão nunca cai num mês fechado.
+  const temDados = (comDados[0].n > 0 || faturasNoMes[0].n > 0) && meses.includes(atual)
   // Sem dado no mês atual: o mais recente que não está no futuro.
-  const mes = temDados ? atual : (meses.find((m) => m < atual) ?? meses.find((m) => m !== atual) ?? atual)
+  const mes = temDados ? atual : (meses.find((m) => m < atual) ?? meses[0] ?? atual)
   return { mes, meses }
 }

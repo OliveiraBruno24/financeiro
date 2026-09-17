@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { asc } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { categoria } from '@/lib/db/schema'
-import { buscarExtrato, calcularResumo, saldoDinheiroAte } from '@/lib/extrato'
+import { buscarExtrato, calcularResumo, dinheiroNoMes } from '@/lib/extrato'
 import { buscarFaturasQueVencem } from '@/lib/fatura'
 import { disponivelDoMes } from '@/lib/disponivel'
 import { formatarCentavos } from '@/lib/formato'
@@ -12,15 +12,16 @@ import LancamentoDinheiro from '@/components/LancamentoDinheiro'
 import SeletorMes from '@/components/SeletorMes'
 import FaturasDoMes from '@/components/FaturasDoMes'
 import SaldoConta from '@/components/SaldoConta'
+import FinalizarMes from '@/components/FinalizarMes'
 
 export const dynamic = 'force-dynamic'
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
   const { mes, meses } = await resolverMes((await searchParams).mes)
-  const [linhas, categorias, saldoDinheiro, faturas, disponivel] = await Promise.all([
+  const [linhas, categorias, dinheiro, faturas, disponivel] = await Promise.all([
     buscarExtrato(mes),
     db.select().from(categoria).orderBy(asc(categoria.nome)),
-    saldoDinheiroAte(mes),
+    dinheiroNoMes(mes),
     buscarFaturasQueVencem(mes),
     disponivelDoMes(mes),
   ])
@@ -35,11 +36,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
             {rotuloMes(mes, true)} — {linhas.length} transaç{linhas.length === 1 ? 'ão' : 'ões'}
           </p>
         </div>
-        <nav className="links-topo">
-          <Link href={`/neutros?mes=${mes}`}>Neutros</Link>
-          <Link href="/categorias">Categorias</Link>
-          <Link href="/importar">Importar CSV</Link>
-        </nav>
+        <FinalizarMes mes={mes} />
       </div>
 
       <SeletorMes meses={meses} mesSelecionado={mes} caminho="/" />
@@ -64,7 +61,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
         </div>
         <div className="cartao">
           <span>Dinheiro físico</span>
-          <strong>{formatarCentavos(saldoDinheiro)}</strong>
+          <strong className={dinheiro >= 0 ? undefined : 'negativo'}>{formatarCentavos(dinheiro)}</strong>
         </div>
       </section>
 

@@ -332,3 +332,79 @@ a { color: var(--destaque); }
 .grupo-dobravel { cursor: pointer; user-select: none; border-radius: 6px; }
 .grupo-dobravel:hover { background: var(--borda); }
 .grupo-seta { color: var(--suave); font-size: 11px; width: 10px; flex: none; }
+
+/* Casca com menu lateral recolhível. O menu é fixo e o conteúdo escorrega pro
+   lado — assim o `main` centralizado continua valendo dentro da área restante. */
+.app { display: flex; min-height: 100vh; }
+.conteudo { flex: 1; min-width: 0; }
+
+.menu {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  height: 100vh;
+  width: 208px;
+  flex: none;
+  border-right: 1px solid var(--borda);
+  padding: 16px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: width 0.15s ease;
+}
+.menu-recolhido { width: 56px; }
+.menu-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; padding: 0 6px; }
+.menu-recolhido .menu-topo { justify-content: center; padding: 0; }
+.menu-marca { font-weight: 600; letter-spacing: -0.01em; }
+.menu-alternar {
+  background: transparent;
+  color: var(--suave);
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.menu-alternar:hover { color: inherit; border-color: var(--suave); }
+
+.menu-itens { display: flex; flex-direction: column; gap: 2px; }
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--texto);
+  text-decoration: none;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.menu-recolhido .menu-item { justify-content: center; padding: 8px 0; }
+.menu-item:hover { background: var(--borda); }
+.menu-item-ativo { background: var(--borda); font-weight: 600; }
+.menu-item svg { flex: none; }
+.menu-rodape { margin-top: auto; display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--borda); padding-top: 8px; }
+/* Perfil e Sair ainda não existem: parecem item, mas não convidam ao clique. */
+.menu-item-futuro { color: var(--suave); opacity: 0.55; cursor: default; }
+.menu-item-futuro:hover { background: transparent; }
+
+@media (max-width: 720px) {
+  .menu { width: 56px; }
+  .menu-marca { display: none; }
+  .menu .menu-item span { display: none; }
+  .menu .menu-item { justify-content: center; padding: 8px 0; }
+}
+
+/* Finalizar o mês (D26): verde, no canto superior direito. */
+.botao-finalizar { background: var(--status-bom); }
+.confirmar-finalizar {
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  padding: 14px 16px;
+  max-width: 330px;
+  background: var(--fundo);
+}
+.confirmar-pergunta { margin: 0 0 6px; font-weight: 600; }
+.confirmar-nota { margin: 0 0 12px; font-size: 12px; color: var(--suave); line-height: 1.45; }
+.confirmar-acoes { display: flex; gap: 8px; }

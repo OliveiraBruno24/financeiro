@@ -62,9 +62,14 @@ export function calcularResumo(linhas: Awaited<ReturnType<typeof buscarExtrato>>
   return { receitas, despesas, resultado: receitas + despesas, faturasCentavos, noCartaoCentavos }
 }
 
-/** Saldo da carteira de dinheiro físico acumulado até o fim do mês (ignoradas não contam). */
-export async function saldoDinheiroAte(mes: Mes) {
-  const { fim } = intervaloDoMes(mes)
+/**
+ * Movimento da carteira de dinheiro físico DENTRO do mês (ignoradas não contam).
+ * Era saldo acumulado até o fim do mês, mas um gasto em espécie de setembro
+ * seguia aparecendo em outubro e novembro como se tivesse acontecido de novo —
+ * o cartão da tela mostra um mês, então tem que somar só aquele mês.
+ */
+export async function dinheiroNoMes(mes: Mes) {
+  const { inicio, fim } = intervaloDoMes(mes)
   const [linha] = await db
     .select({ saldo: sql<number>`coalesce(sum(${transacao.valorCentavos}), 0)` })
     .from(transacao)
@@ -73,6 +78,7 @@ export async function saldoDinheiroAte(mes: Mes) {
     .where(
       and(
         eq(conta.tipo, 'dinheiro'),
+        gte(transacao.data, inicio),
         lt(transacao.data, fim),
         sql`coalesce(${transacaoOverride.ignorada}, 0) = 0`
       )

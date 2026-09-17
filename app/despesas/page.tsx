@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { asc } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { categoria as categoriaTabela } from '@/lib/db/schema'
@@ -47,9 +46,6 @@ export default async function Despesas({ searchParams }: { searchParams: Promise
 
   return (
     <main>
-      <p>
-        <Link href={`/?mes=${mes}`}>← Dashboard</Link>
-      </p>
       <div className="topo">
         <div>
           <h1>Despesas</h1>
