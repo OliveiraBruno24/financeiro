@@ -86,7 +86,7 @@ input, select { font: inherit; color: var(--texto); background: var(--fundo); bo
 .tabela td.descricao { white-space: normal; max-width: 320px; }
 .tabela tr.ignorada { opacity: 0.4; }
 
-.acoes-linha { display: flex; align-items: center; gap: 8px; }
+.acoes-linha { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .botao-remover { border: 1px solid var(--borda); background: transparent; color: var(--suave); border-radius: 4px; width: 22px; height: 22px; line-height: 1; padding: 0; cursor: pointer; font-size: 14px; }
 .botao-remover:hover { color: inherit; border-color: currentColor; }
 .acoes-linha label { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--suave); white-space: nowrap; }
@@ -247,3 +247,40 @@ a { color: var(--destaque); }
 .campo-vencimento { margin-top: 12px; }
 .campo-vencimento label { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .acao-importar { margin-top: 32px; }
+
+/* Recorrência de despesa (D24): botão + seletor de meses do ano. O painel abre
+   dentro da própria linha porque .rolagem-tabela recorta o que é absoluto. */
+.recorrencia { display: contents; }
+.recorrencia-ativa { color: var(--destaque); font-weight: 500; }
+.recorrencia-painel {
+  width: 100%;
+  white-space: normal;
+  max-width: 340px;
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--fundo);
+}
+.recorrencia-titulo { margin: 0 0 8px; font-size: 13px; color: var(--suave); }
+.recorrencia-meses { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.recorrencia-mes {
+  background: transparent;
+  color: var(--texto);
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  padding: 6px 0;
+  font-size: 12px;
+}
+.recorrencia-mes:hover:not(:disabled) { border-color: var(--suave); }
+.recorrencia-mes.marcado { background: var(--destaque); border-color: var(--destaque); color: #fff; }
+.recorrencia-mes.origem { border-style: dashed; color: var(--suave); }
+.recorrencia-atalhos { display: flex; gap: 12px; margin-top: 8px; }
+.recorrencia-acoes { display: flex; gap: 8px; margin-top: 4px; }
+.recorrencia-acoes button { padding: 6px 12px; font-size: 13px; }
+
+/* Previsto ainda não é gasto — fica visualmente mais leve que uma linha real. */
+.tabela tr.prevista td { color: var(--suave); }
+.tabela tr.prevista .ponto-legenda { margin-right: 6px; }
+.tabela tr.prevista td.negativo { opacity: 0.8; }
+.total-previsto { margin-top: 12px; font-size: 14px; color: var(--suave); }

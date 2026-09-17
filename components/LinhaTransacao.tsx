@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
+import RecorrenciaTransacao from '@/components/RecorrenciaTransacao'
 
 type Categoria = { id: string; nome: string; ativa: boolean }
 
@@ -12,9 +13,18 @@ type Props = {
   categorias: Categoria[]
   /** Lançamento manual (dinheiro físico) pode ser excluído; importado não. */
   podeExcluir?: boolean
+  /** Só na tela de despesas: marcar em que meses o gasto se repete (D24). */
+  recorrencia?: { dataOrigem: string; meses: string[] }
 }
 
-export default function LinhaTransacao({ id, categoriaIdAtual, ignoradaAtual, categorias, podeExcluir }: Props) {
+export default function LinhaTransacao({
+  id,
+  categoriaIdAtual,
+  ignoradaAtual,
+  categorias,
+  podeExcluir,
+  recorrencia,
+}: Props) {
   const router = useRouter()
   const [pendente, iniciarTransicao] = useTransition()
   const [categoriaId, setCategoriaId] = useState(categoriaIdAtual ?? '')
@@ -81,6 +91,9 @@ export default function LinhaTransacao({ id, categoriaIdAtual, ignoradaAtual, ca
         />
         Ignorar
       </label>
+      {recorrencia && (
+        <RecorrenciaTransacao id={id} dataOrigem={recorrencia.dataOrigem} mesesIniciais={recorrencia.meses} />
+      )}
       {podeExcluir &&
         (confirmandoExclusao ? (
           <span className="confirmar-exclusao">

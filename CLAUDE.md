@@ -2,8 +2,9 @@
 
 > Este arquivo é a memória de contexto do projeto. Qualquer sessão nova do Claude
 > deve ler este arquivo primeiro, depois `docs/README.md`.
-> Última atualização: 2026-09-16 (disponível real, gasto fixo, parcelamento e metona
-> — ver `docs/10`, itens A7-A10, e o brief em `_bmad-output/planning-artifacts/briefs/`)
+> Última atualização: 2026-09-17 (despesa recorrente — D24; antes: disponível real,
+> gasto fixo, parcelamento e metona — ver `docs/10`, itens A7-A10, e o brief em
+> `_bmad-output/planning-artifacts/briefs/`)
 
 ## Quem é quem
 
@@ -44,6 +45,7 @@ CSV importados manualmente** (não mais Open Finance — ver D11), com:
 | D20 | **Cartão de crédito tem duas datas.** A compra fica com a data real (`transacao.data`) e aponta pra uma `fatura` (`transacao.fatura_id`), cujo `vencimento` vem do nome do arquivo do Nubank (`Nubank_YYYY-MM-DD.csv`), editável na tela. Na **visão de caixa** (dashboard: receitas/despesas/resultado) a compra não conta no mês dela; o total da fatura entra como despesa no mês do vencimento. |
 | D21 | Regra automática mínima (`lib/regras.ts`): "Pagamento de fatura" (débito na conta) e "Pagamento recebido" (linha no CSV do cartão) recebem a categoria neutra **Pagamento de fatura** na importação — senão a fatura contaria em dobro. Continua editável. |
 | D22 | **Orçamento usa a visão de consumo**: compra no cartão consome a meta no mês da compra, mesmo sendo paga só na fatura. O medidor divide a barra em à vista (sólido) e cartão (listrado). Tela `/despesas` = consumo; dashboard = caixa. |
+| D24 | **Despesa recorrente ≠ transação.** Marcar uma despesa como recorrente grava só o vínculo `transacao_recorrencia (transacao_id, mes)` — nada é escrito em `transacao`, porque o dinheiro ainda não se moveu. A previsão aparece na seção "Previstos" de `/despesas` do mês, e fica **fora** do total gasto, do orçamento, do saldo e do balanço; quando o extrato do mês for importado, a transação real entra sozinha e não duplica nada. Descrição, valor, conta e categoria são sempre lidos da transação de origem, então recategorizar a origem conserta todas as previsões de uma vez; origem ignorada ou de categoria neutra deixa de gerar previsão. |
 | D23 | Importação exige o **tipo do arquivo** (extrato de conta / fatura de cartão) escolhido pelo usuário, e o servidor confere pelo cabeçalho (`lib/importadores/detectar.ts`); se não bater, recusa. A conta também precisa ser do tipo compatível. CSV do cartão não tem ID: dedup por data+descrição+valor+ordem de ocorrência. |
 
 ## Estado atual
@@ -67,7 +69,8 @@ CSV importados manualmente** (não mais Open Finance — ver D11), com:
 - [x] Tela `/receitas`: mesmo layout de `/despesas` (categoria, gráfico de barras, detalhe, painel de ignoradas), sem o medidor de orçamento (não se aplica a receita) — `lib/receitas.ts`
 - [x] Tela `/neutros` (link no topo do dashboard): lista os lançamentos de categoria `neutra` do mês agrupados por categoria, com saídas/entradas por grupo e o seletor de categoria completo — é onde se confere se algo caiu em neutro por engano e se devolve pra despesa/receita (D19)
 - Card "disponível este mês" (`lib/disponivel.ts`) foi implementado e depois removido do dashboard a pedido do Bruno — a função continua existindo (alimenta a seção "Contas"), só não aparece mais como card agregado
-- [ ] Flag `fixo` no orçamento por categoria, replicando até dezembro (A8, doc 10) — formalizado, não implementado
+- [x] Despesa recorrente (D24): botão "Recorrente" na linha de `/despesas` abre um seletor com os 12 meses do ano da transação (o mês dela fica travado) e atalho "Até dezembro"; os meses marcados ganham a despesa na seção "Previstos", com "×" pra tirar só de um mês — `lib/recorrencia.ts`
+- [ ] Flag `fixo` no orçamento por categoria, replicando até dezembro (A8, doc 10) — formalizado, não implementado; D24 resolve o mesmo problema por transação, não por categoria
 - [ ] Parcelamento de cartão via descrição (`1/10`) (A9, doc 10) — **bloqueado**: confirmar formato num CSV real antes de implementar
 - [ ] Metona (objetivo grande de poupança, distinto da meta mensal por categoria): cadastro + alocação manual de aportes tipo "Aplicação RDB" (A10, doc 10) — formalizado, não implementado
 
@@ -105,8 +108,9 @@ financeiro/
 │       └── transacoes/
 │           ├── [id]/route.ts          DELETE (só origem manual)
 │           ├── [id]/override/route.ts upsert parcial da camada humana
+│           ├── [id]/recorrencia/route.ts PUT dos meses em que a despesa se repete (D24)
 │           └── resgatar/route.ts      tira várias do "ignorar"
-├── components/                    LinhaTransacao, SeletorMes, PainelIgnoradas, LancamentoDinheiro, GerenciarCategorias, …
+├── components/                    LinhaTransacao, RecorrenciaTransacao, RemoverPrevista, SeletorMes, PainelIgnoradas, LancamentoDinheiro, GerenciarCategorias, …
 ├── lib/
 │   ├── db/                        schema Drizzle + conexão SQLite
 │   ├── importadores/              detectar.ts (tipo pelo cabeçalho) + um parser por formato (Nubank conta e cartão) + xlsx.ts (converte pra CSV)
@@ -118,6 +122,7 @@ financeiro/
 │   ├── despesas.ts / extrato.ts   queries por mês + totais
 │   ├── receitas.ts                queries de receita por mês (reaproveita agruparPorCategoria)
 │   ├── neutros.ts                 lançamentos neutros do mês, agrupados por categoria
+│   ├── recorrencia.ts             despesas recorrentes: meses marcados e previstos do mês (D24)
 │   ├── saldo.ts / disponivel.ts   saldo de conta manual + agregado (usado na seção "Contas")
 ├── scripts/migrar.ts              roda migrações + semeia categorias padrão
 └── docs/

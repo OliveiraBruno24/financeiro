@@ -3,6 +3,7 @@ import { asc } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { categoria as categoriaTabela } from '@/lib/db/schema'
 import { buscarDespesas, buscarCategoriasDespesa, categoriasSelecionaveisDespesa, agruparPorCategoria } from '@/lib/despesas'
+import { buscarPrevistas, mesesPorTransacao, totalPrevisto } from '@/lib/recorrencia'
 import { limitesDoMes } from '@/lib/orcamento'
 import { resolverMes, rotuloMes } from '@/lib/periodo'
 import { formatarCentavos } from '@/lib/formato'
@@ -11,18 +12,25 @@ import GraficoBarrasCategorias from '@/components/GraficoBarrasCategorias'
 import MedidorOrcamento from '@/components/MedidorOrcamento'
 import LinhaTransacao from '@/components/LinhaTransacao'
 import PainelIgnoradas from '@/components/PainelIgnoradas'
+import RemoverPrevista from '@/components/RemoverPrevista'
 import SeletorMes from '@/components/SeletorMes'
 
 export const dynamic = 'force-dynamic'
 
 export default async function Despesas({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
   const { mes, meses } = await resolverMes((await searchParams).mes)
-  const [linhas, categoriasDespesa, todasCategorias, limites] = await Promise.all([
+  const [linhas, categoriasDespesa, todasCategorias, limites, previstas] = await Promise.all([
     buscarDespesas(mes),
     buscarCategoriasDespesa(),
     db.select().from(categoriaTabela).orderBy(asc(categoriaTabela.nome)),
     limitesDoMes(mes),
+    buscarPrevistas(mes),
   ])
+  // Uma consulta só pros dois usos: o seletor nas linhas do mês e o "×" dos previstos.
+  const recorrencias = await mesesPorTransacao([
+    ...new Set([...linhas.map((l) => l.id), ...previstas.map((p) => p.transacaoId)]),
+  ])
+  const previstoCentavos = totalPrevisto(previstas)
 
   const { porCategoria, semCategoria, ignoradas, totalGeralCentavos, totalCartaoCentavos } = agruparPorCategoria(linhas, categoriasDespesa)
   const categoriasSelecionaveis = categoriasSelecionaveisDespesa(todasCategorias)
@@ -38,6 +46,7 @@ export default async function Despesas({ searchParams }: { searchParams: Promise
           <p className="sub">
             {rotuloMes(mes, true)} · {formatarCentavos(totalGeralCentavos)} gastos
             {totalCartaoCentavos > 0 && ` (${formatarCentavos(totalCartaoCentavos)} no cartão, pagos na fatura)`}
+            {previstoCentavos > 0 && ` · ${formatarCentavos(previstoCentavos)} previstos`}
             {semCategoria.length > 0 &&
               ` — ${semCategoria.length} transaç${semCategoria.length === 1 ? 'ão' : 'ões'} sem categoria`}
           </p>
@@ -72,7 +81,13 @@ export default async function Despesas({ searchParams }: { searchParams: Promise
                     </td>
                     <td className="negativo">{formatarCentavos(l.valorCentavos)}</td>
                     <td>
-                      <LinhaTransacao id={l.id} categoriaIdAtual={null} ignoradaAtual={false} categorias={categoriasSelecionaveis} />
+                      <LinhaTransacao
+                        id={l.id}
+                        categoriaIdAtual={null}
+                        ignoradaAtual={false}
+                        categorias={categoriasSelecionaveis}
+                        recorrencia={{ dataOrigem: l.data, meses: recorrencias.get(l.id) ?? [] }}
+                      />
                     </td>
                   </tr>
                 ))}
@@ -121,9 +136,59 @@ export default async function Despesas({ searchParams }: { searchParams: Promise
         </div>
       </section>
 
-      <section>
-        <h2>Detalhe</h2>
-        {porCategoria
+      {previstas.length > 0 && (
+        <section>
+          <h2>Previstos</h2>
+          <p className="dica">
+            Despesas marcadas como recorrentes que são esperadas em {rotuloMes(mes)}. Não é dinheiro que saiu: fica
+            fora do total gasto e do orçamento até o extrato do mês ser importado.
+          </p>
+          <div className="rolagem-tabela">
+            <table className="tabela">
+              <thead>
+                <tr>
+                  <th>Quando</th>
+                  <th>Descrição</th>
+                  <th>Conta</th>
+                  <th>Valor</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {previstas.map((p) => (
+                  <tr key={p.transacaoId} className="prevista">
+                    <td>dia {p.diaEsperado}</td>
+                    <td className="descricao">
+                      {p.categoriaNome && (
+                        <span className="ponto-legenda" style={{ background: corDaCategoria(p.categoriaCorSlot) }} />
+                      )}
+                      {p.descricaoOriginal}
+                      <span className="etiqueta">previsto</span>
+                    </td>
+                    <td>{p.contaNome}</td>
+                    <td className="negativo">{formatarCentavos(p.valorCentavos)}</td>
+                    <td>
+                      <RemoverPrevista
+                        id={p.transacaoId}
+                        mes={mes}
+                        meses={recorrencias.get(p.transacaoId) ?? []}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="total-previsto">
+            Total previsto em {rotuloMes(mes)}: <strong>{formatarCentavos(previstoCentavos)}</strong>
+          </p>
+        </section>
+      )}
+
+      {porCategoria.some((p) => p.transacoes.length > 0) && (
+        <section>
+          <h2>Detalhe</h2>
+          {porCategoria
           .filter((p) => p.transacoes.length > 0)
           .sort((a, b) => b.totalCentavos - a.totalCentavos)
           .map((p) => (
@@ -152,6 +217,7 @@ export default async function Despesas({ searchParams }: { searchParams: Promise
                             categoriaIdAtual={t.categoriaId}
                             ignoradaAtual={t.ignorada}
                             categorias={categoriasSelecionaveis}
+                            recorrencia={{ dataOrigem: t.data, meses: recorrencias.get(t.id) ?? [] }}
                           />
                         </td>
                       </tr>
@@ -160,8 +226,9 @@ export default async function Despesas({ searchParams }: { searchParams: Promise
                 </table>
               </div>
             </div>
-          ))}
-      </section>
+            ))}
+        </section>
+      )}
     </main>
   )
 }

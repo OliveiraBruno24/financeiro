@@ -1,11 +1,15 @@
 import { sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { fatura, transacao } from '@/lib/db/schema'
+import { fatura, transacao, transacaoRecorrencia } from '@/lib/db/schema'
 import { mesAtual, mesValido, type Mes } from '@/lib/mes'
 
 export * from '@/lib/mes'
 
-/** Meses que têm transação, do mais recente pro mais antigo, sempre incluindo o mês atual. */
+/**
+ * Meses com movimento, do mais recente pro mais antigo, sempre incluindo o atual.
+ * Movimento é transação, vencimento de fatura ou despesa recorrente prevista (D24)
+ * — sem o último, um mês futuro só com previsão não teria aba pra ser aberto.
+ */
 export async function listarMeses(): Promise<Mes[]> {
   const linhas = await db
     .selectDistinct({ mes: sql<string>`substr(${transacao.data}, 1, 7)` })
@@ -14,7 +18,8 @@ export async function listarMeses(): Promise<Mes[]> {
   const vencimentos = await db
     .selectDistinct({ mes: sql<string>`substr(${fatura.vencimento}, 1, 7)` })
     .from(fatura)
-  const meses = new Set([...linhas, ...vencimentos].map((l) => l.mes))
+  const previstos = await db.selectDistinct({ mes: transacaoRecorrencia.mes }).from(transacaoRecorrencia)
+  const meses = new Set([...linhas, ...vencimentos, ...previstos].map((l) => l.mes))
   meses.add(mesAtual())
   return [...meses].sort().reverse()
 }

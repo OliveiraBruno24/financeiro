@@ -5,6 +5,11 @@ export type Mes = string
 
 const NOMES_MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 
+/** Nome curto do mês pelo número (1-12): 'jan', 'fev', … */
+export function nomeMesCurto(numero: number): string {
+  return NOMES_MES[numero - 1]
+}
+
 export function mesValido(valor: unknown): valor is Mes {
   return typeof valor === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(valor)
 }
