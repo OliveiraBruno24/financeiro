@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import { and, eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { categoria, conta, fatura, importacao, transacao, transacaoOverride, transacaoRecorrencia } from '@/lib/db/schema'
+import { categoria, conta, fatura, importacao, transacao, transacaoOverride } from '@/lib/db/schema'
 import { parseNubankConta } from '@/lib/importadores/nubank-conta'
 import { parseNubankCartao } from '@/lib/importadores/nubank-cartao'
 import { converterXlsxParaCsv } from '@/lib/importadores/xlsx'
 import { detectarFormato, ROTULO_TIPO_ARQUIVO, type TipoArquivo } from '@/lib/importadores/detectar'
 import { categoriaAutomatica } from '@/lib/regras'
-import { mesesDasParcelasRestantes } from '@/lib/recorrencia'
+import { sincronizarParcelas } from '@/lib/recorrencia'
 
 const TIPOS_CONTA_POR_ARQUIVO: Record<TipoArquivo, string[]> = {
   conta: ['corrente', 'poupanca'],
@@ -127,20 +127,18 @@ export async function POST(req: Request) {
       if (categoriaId) {
         tx.insert(transacaoOverride).values({ transacaoId: id, categoriaId, ignorada: false, editadaEm: agora }).run()
       }
-
-      // "Parcela 7/12" no cartão: as 5 que faltam já são compromisso conhecido (D24).
-      // Só em linha nova — reimportar nunca desfaz o que o usuário ajustou depois.
-      if (tipoArquivo === 'cartao') {
-        for (const mes of mesesDasParcelasRestantes(l.descricaoOriginal, l.data)) {
-          tx.insert(transacaoRecorrencia).values({ transacaoId: id, mes }).run()
-        }
-      }
     }
   })
+
+  // "Parcela 7/12": as que faltam viram previsão (D25). Roda sobre a conta toda,
+  // não só sobre as linhas novas — assim a parcela que acabou de chegar substitui
+  // a previsão da anterior, e linhas importadas antes desta regra também entram.
+  const parcelas = tipoArquivo === 'cartao' ? await sincronizarParcelas(contaId) : null
 
   return Response.json({
     ok: true,
     tipo: tipoArquivo,
+    parcelasPrevistas: parcelas?.previsoes ?? 0,
     linhasNoArquivo: linhas.length,
     novas: novas.length,
     duplicadas: linhas.length - novas.length,

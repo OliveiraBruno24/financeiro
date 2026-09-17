@@ -110,23 +110,75 @@ const PADRAO_PARCELA = /parcela\s+(\d{1,3})\s*\/\s*(\d{1,3})/i
 /** Teto de sanidade: acima disso "7/300" é outra coisa, não um parcelamento. */
 export const MAX_PARCELAS = 72
 
-/** Meses das parcelas que ainda faltam, a partir do mês seguinte ao da compra. */
-export function mesesDasParcelasRestantes(descricao: string, data: string): Mes[] {
+/** Número e total da parcela na descrição, se houver. */
+export function lerParcela(descricao: string): { atual: number; total: number } | null {
   const achado = PADRAO_PARCELA.exec(descricao)
-  if (!achado) return []
-
+  if (!achado) return null
   const atual = Number(achado[1])
   const total = Number(achado[2])
-  // 12/12 é a última: não sobra nada pra prever.
-  if (total < 2 || total > MAX_PARCELAS || atual < 1 || atual >= total) return []
+  if (total < 2 || total > MAX_PARCELAS || atual < 1 || atual > total) return null
+  return { atual, total }
+}
 
-  const meses: Mes[] = []
-  let mes = data.slice(0, 7)
-  for (let i = 0; i < total - atual; i++) {
-    mes = proximoMes(mes)
-    meses.push(mes)
+/**
+ * A compra sem o "Parcela N/T" — é o que identifica a MESMA compra em meses
+ * diferentes, já que só o número muda de uma fatura pra outra.
+ */
+export function baseDaParcela(descricao: string): string | null {
+  const achado = PADRAO_PARCELA.exec(descricao)
+  if (!achado) return null
+  return descricao.replace(achado[0], '').replace(/[\s\-–—·]+$/, '').trim().toLowerCase()
+}
+
+export type LinhaParcelada = { id: string; data: string; descricaoOriginal: string }
+
+/**
+ * Planeja a recorrência de TODAS as parcelas de uma conta de uma vez, e não
+ * linha por linha. Olhar o grupo inteiro é o que resolve dois problemas:
+ *
+ * 1. a parcela mais recente que já chegou manda — quando a fatura do mês
+ *    seguinte traz "Parcela 5/6", ela substitui a previsão que a 4/6 tinha
+ *    criado, porque o arquivo do banco é mais confiável que a nossa projeção;
+ * 2. mês que já tem a parcela de verdade não recebe previsão nenhuma, então
+ *    nunca aparecem as duas versões da mesma conta no mesmo mês.
+ *
+ * Devolve os meses de cada transação — inclusive lista vazia, pra quem era
+ * âncora antes e deixou de ser.
+ */
+export function planejarParcelas(linhas: LinhaParcelada[]): Map<string, Mes[]> {
+  const grupos = new Map<string, (LinhaParcelada & { atual: number; total: number })[]>()
+
+  for (const l of linhas) {
+    const parcela = lerParcela(l.descricaoOriginal)
+    const base = baseDaParcela(l.descricaoOriginal)
+    if (!parcela || base == null) continue
+    // Parcelamentos diferentes com o mesmo nome não se misturam: o total separa.
+    const chave = `${base}|${parcela.total}`
+    const grupo = grupos.get(chave) ?? []
+    grupo.push({ ...l, ...parcela })
+    grupos.set(chave, grupo)
   }
-  return meses
+
+  const plano = new Map<string, Mes[]>()
+
+  for (const grupo of grupos.values()) {
+    // A parcela mais adiantada que já chegou é a âncora; as anteriores zeram.
+    const ancora = grupo.reduce((a, b) => (b.atual > a.atual ? b : a))
+    const mesesComParcelaReal = new Set(grupo.map((l) => l.data.slice(0, 7)))
+
+    for (const l of grupo) plano.set(l.id, [])
+
+    const meses: Mes[] = []
+    let mes = ancora.data.slice(0, 7)
+    for (let i = 0; i < ancora.total - ancora.atual; i++) {
+      mes = proximoMes(mes)
+      // Mês que já tem a parcela de verdade não precisa de palpite.
+      if (!mesesComParcelaReal.has(mes)) meses.push(mes)
+    }
+    plano.set(ancora.id, meses)
+  }
+
+  return plano
 }
 
 /**
@@ -145,4 +197,37 @@ export function descricaoNoMes(descricao: string, mesOrigem: Mes, mes: Mes): str
   if (total < 2 || atual < 1 || projetada <= atual || projetada > total) return descricao
 
   return descricao.replace(achado[0], achado[0].replace(`${atual}`, `${projetada}`))
+}
+
+/**
+ * Recalcula as recorrências de parcelamento de uma conta inteira a partir do
+ * que está no banco. Rodar depois de cada importação de fatura faz três coisas
+ * de uma vez: cria o que faltava em linhas importadas antes desta regra existir,
+ * deixa a parcela real recém-chegada substituir a previsão que a anterior criou,
+ * e limpa a recorrência de quem deixou de ser a parcela mais recente.
+ *
+ * Só mexe em transação cuja descrição tem "Parcela N/T" — recorrência marcada à
+ * mão em qualquer outra linha fica intacta. Numa linha parcelada, porém, o
+ * arquivo do banco manda: é ele que reescreve os meses.
+ */
+export async function sincronizarParcelas(contaId: string) {
+  const linhas = await db
+    .select({ id: transacao.id, data: transacao.data, descricaoOriginal: transacao.descricaoOriginal })
+    .from(transacao)
+    .where(eq(transacao.contaId, contaId))
+
+  const plano = planejarParcelas(linhas)
+  if (plano.size === 0) return { parceladas: 0, previsoes: 0 }
+
+  let previsoes = 0
+  db.transaction((tx) => {
+    for (const [id, meses] of plano) {
+      tx.delete(transacaoRecorrencia).where(eq(transacaoRecorrencia.transacaoId, id)).run()
+      for (const mes of meses) {
+        tx.insert(transacaoRecorrencia).values({ transacaoId: id, mes }).run()
+        previsoes++
+      }
+    }
+  })
+  return { parceladas: plano.size, previsoes }
 }
