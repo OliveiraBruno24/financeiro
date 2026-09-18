@@ -13,7 +13,8 @@ const I = ({ d }: { d: string }) => (
 )
 
 const ITENS: Item[] = [
-  { href: '/', rotulo: 'Dashboard', icone: <I d="M2 7l6-5 6 5v7H2z" /> },
+  { href: '/', rotulo: 'Dashboard', icone: <I d="M3 13V7M8 13V3M13 13v-4" /> },
+  { href: '/detalhamento', rotulo: 'Detalhamento', icone: <I d="M2 7l6-5 6 5v7H2z" /> },
   { href: '/despesas', rotulo: 'Despesas', icone: <I d="M2 12l4-4 3 3 5-6M3 14h11" /> },
   { href: '/receitas', rotulo: 'Receitas', icone: <I d="M2 4l4 4 3-3 5 6M3 14h11" /> },
   { href: '/neutros', rotulo: 'Neutros', icone: <I d="M3 6h10M3 10h10" /> },

@@ -18,10 +18,10 @@ export default function ReabrirMes({ mes }: { mes: Mes }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ finalizado: false }),
       })
-      // `refresh` junto do `push`: só navegar traria o dashboard do cache, sem a
-      // aba do mês que acabou de voltar.
+      // `refresh` junto do `push`: só navegar traria o detalhamento do cache, sem
+      // a aba do mês que acabou de voltar.
       iniciarTransicao(() => {
-        router.push(`/?mes=${mes}`)
+        router.push(`/detalhamento?mes=${mes}`)
         router.refresh()
       })
     } finally {

@@ -2,7 +2,8 @@
 
 > Este arquivo é a memória de contexto do projeto. Qualquer sessão nova do Claude
 > deve ler este arquivo primeiro, depois `docs/README.md`.
-> Última atualização: 2026-09-17 (despesa recorrente — D24; antes: disponível real,
+> Última atualização: 2026-09-18 (dashboard de gráficos, detalhamento e transporte do dinheiro físico — D28-D29; antes:
+> despesa recorrente — D24, disponível real,
 > gasto fixo, parcelamento e metona — ver `docs/10`, itens A7-A10, e o brief em
 > `_bmad-output/planning-artifacts/briefs/`)
 
@@ -49,6 +50,8 @@ CSV importados manualmente** (não mais Open Finance — ver D11), com:
 | D25 | **Parcelamento do cartão vira recorrência sozinho** (`planejarParcelas` + `sincronizarParcelas`). Descrição com `Parcela 4/6` prevê os meses que faltam (2, no exemplo). O plano é calculado sobre a **conta inteira**, não linha a linha, e roda a cada importação de fatura — por isso: (a) linha importada antes da regra também ganha previsão (backfill), (b) quando a fatura seguinte traz a `5/6` de verdade, ela vira a âncora e apaga a previsão que a `4/6` tinha criado — o arquivo do banco manda, não a projeção, e (c) mês que já tem a parcela real não recebe previsão, então nunca aparecem as duas versões juntas. Agrupa por descrição-sem-o-número + total, então dois parcelamentos da mesma loja não se misturam. Em linha parcelada a importação reescreve os meses; recorrência marcada à mão em linha não-parcelada fica intacta. A previsão exibe o número andado com o mês (`descricaoNoMes`); na dúvida mostra a descrição original. ⚠️ A âncora é o mês de `transacao.data`: se o extrato repetir a data da COMPRA em toda parcela em vez da data da fatura, as previsões caem em meses errados — conferir num arquivo real antes de confiar. |
 | D26 | **Finalizar o mês** é só uma marca (`mes_finalizado`), nunca uma alteração de dado: o mês sai das abas da tela principal e passa a viver em `/historico`, de onde volta com "Reavaliar". Nenhuma transação é movida ou apagada. Botão verde no canto superior direito do dashboard, com confirmação Sim/Não e o texto miúdo explicando pra onde o mês vai. |
 | D27 | **Parcela é cobrada na fatura, não na data da compra.** A fatura repete a data da COMPRA em toda parcela (no TXT do BB, a `PARC 04/10` de uma compra de junho vem com data `08/06`), então usar essa data empilhava todas as parcelas do mesmo plano no mês da compra — era o bug de ver `01/03` e `02/03` no mesmo mês — e jogava as previsões pra trás. Na importação, linha de cartão com número de parcela recebe `data` no mês do **vencimento** informado (`dataDaParcelaNaFatura`), mantendo o dia da compra; a data original fica em `payloadBruto`. Compra à vista continua com a data real (D20). |
+| D28 | **Saldo de dinheiro físico transporta ao finalizar o mês.** Gasto e recebimento continuam cada um no seu mês (`dinheiroNoMes`), mas a cédula que sobrou não some na virada: fechado setembro com 600 de entrada e 100 de saída, outubro começa com 500 na carteira. O transporte é conta, não lançamento (`dinheiroTransportado` em `lib/extrato.ts`): nada é escrito em `transacao`, o que mantém D26 e faz "Reavaliar" desfazer o transporte junto. Só mês **finalizado** transporta — enquanto ele está aberto o valor ainda muda, e adiantar a sobra faria o mês seguinte exibir um número que se mexe sozinho. Cada passo tem piso zero: carteira não fica negativa, mês fechado gastando mais do que entrou só significa que havia dinheiro ali antes do painel existir. |
+| D29 | **Duas telas, dois trabalhos.** `/` é o **dashboard**: só os números e gráficos do mês (entrou, saiu, ainda vai sair, gasto por categoria, orçamento), cada bloco clicável levando à tela que o explica, com `?destaque=<id>` rolando até o pedaço certo e dando o mesmo realce do atalho gráfico↔detalhe (`lib/realce.ts`). `/detalhamento` é a antiga tela inicial: extrato linha a linha, contas, dinheiro físico, faturas e o botão de finalizar o mês. O dashboard lê tudo pela visão de **consumo** (D22), a mesma de `/despesas` — é ela que o clique abre, e o mesmo rótulo com dois totais diferentes em telas seguidas destruiria a confiança no painel. |
 | D23 | Importação exige o **tipo do arquivo** (extrato de conta / fatura de cartão) escolhido pelo usuário, e o servidor confere pelo cabeçalho (`lib/importadores/detectar.ts`); se não bater, recusa. A conta também precisa ser do tipo compatível. CSV do cartão não tem ID: dedup por data+descrição+valor+ordem de ocorrência. |
 
 ## Estado atual
@@ -58,7 +61,8 @@ CSV importados manualmente** (não mais Open Finance — ver D11), com:
 - [x] Schema SQLite (`lib/db/schema.ts`): `conta`, `transacao`, `transacao_override`, `categoria`, `importacao`
 - [x] Importador do CSV de **conta corrente do Nubank** (`Data,Valor,Identificador,Descrição`), com dedup
 - [x] Upload pela tela (`/importar`) + criação de conta inline; aceita `.csv`, `.xlsx` e `.txt` (`lib/importadores/xlsx.ts` converte a 1ª aba pra CSV antes de entrar no mesmo parser) — detecção automática de tipo só funciona pro CSV, xlsx exige confirmar o tipo manualmente
-- [x] Dashboard com totais (receitas/despesas/resultado) + extrato editável (categoria, ignorar); o cartão "Dinheiro físico" mostra o movimento **do mês**, não o saldo acumulado — antes um gasto em espécie de agosto seguia aparecendo em setembro e outubro
+- [x] Dashboard (`/`) só de gráficos do mês (D29): cartões Entrou / Saiu / Ainda vai sair, gasto por categoria e orçamento — todos clicáveis, e o destino chega já rolado e realçado (`components/Destaque.tsx`)
+- [x] Detalhamento (`/detalhamento`, a antiga tela inicial) com totais (receitas/despesas/resultado) + extrato editável (categoria, ignorar); o cartão "Dinheiro físico" mostra o movimento **do mês** mais o que sobrou de meses finalizados (D28) — antes um gasto em espécie de agosto seguia aparecendo em setembro e outubro, e depois a sobra de setembro sumia na virada
 - [x] Menu lateral recolhível em todas as telas (`components/MenuLateral.tsx`), com a escolha guardada em `localStorage`. "Perfil" e "Sair" já aparecem desligados, como gancho do login que vem a seguir
 - [x] Finalizar mês + tela `/historico` (D26): botão verde no dashboard, confirmação Sim/Não, e "Reavaliar" pra devolver o mês
 - [x] Abas de mês começam no mês atual, com os seguintes à direita e os passados depois (`ordenarMesesParaAbas`)
@@ -114,7 +118,8 @@ CSV importados manualmente** (não mais Open Finance — ver D11), com:
 financeiro/
 ├── CLAUDE.md                    ← você está aqui
 ├── app/
-│   ├── page.tsx                   dashboard + extrato
+│   ├── page.tsx                   dashboard: gráficos do mês, cada bloco levando à tela que explica (D29)
+│   ├── detalhamento/page.tsx      totais, contas, dinheiro físico, faturas e extrato editável
 │   ├── despesas/page.tsx          despesas do mês: gráfico, orçamento, detalhe, painel de ignoradas
 │   ├── receitas/page.tsx          receitas do mês: mesmo layout de despesas, sem orçamento
 │   ├── neutros/page.tsx           lançamentos neutros do mês, pra revisar e recategorizar
@@ -146,6 +151,7 @@ financeiro/
 │   ├── neutros.ts                 lançamentos neutros do mês, agrupados por categoria
 │   ├── finalizacao.ts             marca de mês finalizado + resumo do histórico (D26)
 │   ├── recorrencia.ts             despesas recorrentes: meses marcados e previstos do mês (D24)
+│   ├── realce.ts                  rola até um elemento e pisca o fundo (atalho interno e `?destaque=`)
 │   ├── saldo.ts / disponivel.ts   saldo de conta manual + agregado (usado na seção "Contas")
 ├── scripts/migrar.ts              roda migrações + semeia categorias padrão
 └── docs/

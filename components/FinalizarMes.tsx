@@ -8,7 +8,7 @@ import { rotuloMes, type Mes } from '@/lib/mes'
  * Fecha o mês (D26). Pede confirmação porque o mês sai da tela principal — o
  * texto miúdo diz onde ele vai parar, pra que ninguém ache que apagou algo.
  */
-export default function FinalizarMes({ mes }: { mes: Mes }) {
+export default function FinalizarMes({ mes, destino = '/detalhamento' }: { mes: Mes; destino?: string }) {
   const router = useRouter()
   const [pendente, iniciarTransicao] = useTransition()
   const [confirmando, setConfirmando] = useState(false)
@@ -29,11 +29,11 @@ export default function FinalizarMes({ mes }: { mes: Mes }) {
         return
       }
       setConfirmando(false)
-      // O mês acabou de sair das abas: volta pro dashboard sem ?mes fixado.
-      // `refresh` é obrigatório: sem ele o router serve o dashboard do cache e a
-      // aba do mês finalizado continua na tela como se nada tivesse acontecido.
+      // O mês acabou de sair das abas: volta pra tela de origem sem ?mes fixado.
+      // `refresh` é obrigatório: sem ele o router serve a tela do cache e a aba do
+      // mês finalizado continua ali como se nada tivesse acontecido.
       iniciarTransicao(() => {
-        router.push('/')
+        router.push(destino)
         router.refresh()
       })
     } catch {

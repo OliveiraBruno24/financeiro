@@ -1,146 +1,133 @@
 import Link from 'next/link'
-import { asc } from 'drizzle-orm'
-import { db } from '@/lib/db'
-import { categoria } from '@/lib/db/schema'
-import { buscarExtrato, calcularResumo, dinheiroNoMes } from '@/lib/extrato'
-import { buscarFaturasQueVencem } from '@/lib/fatura'
-import { disponivelDoMes } from '@/lib/disponivel'
+import { agruparPorCategoria, buscarCategoriasDespesa, buscarDespesas } from '@/lib/despesas'
+import { buscarCategoriasReceita, buscarReceitas } from '@/lib/receitas'
+import { buscarPrevistas, totalPrevisto } from '@/lib/recorrencia'
+import { carteiraDoMes } from '@/lib/extrato'
+import { limitesDoMes, resumirOrcamento } from '@/lib/orcamento'
+import { corDaCategoria } from '@/lib/cores'
 import { formatarCentavos } from '@/lib/formato'
-import { hojeISO, mesAtual, resolverMes, rotuloMes } from '@/lib/periodo'
-import LinhaTransacao from '@/components/LinhaTransacao'
-import LancamentoDinheiro from '@/components/LancamentoDinheiro'
+import { resolverMes, rotuloMes } from '@/lib/periodo'
+import GraficoBarrasCategorias from '@/components/GraficoBarrasCategorias'
+import GraficoOrcamento from '@/components/GraficoOrcamento'
 import SeletorMes from '@/components/SeletorMes'
-import FaturasDoMes from '@/components/FaturasDoMes'
-import SaldoConta from '@/components/SaldoConta'
-import FinalizarMes from '@/components/FinalizarMes'
 
 export const dynamic = 'force-dynamic'
 
-export default async function Home({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
+/**
+ * Dashboard: só os gráficos do mês, e cada pedaço é um atalho pra tela que
+ * explica aquele número. O detalhe linha a linha mudou de endereço — vive em
+ * `/detalhamento`, junto do extrato e do lançamento de dinheiro físico.
+ *
+ * Tudo aqui é a visão de CONSUMO (D22), a mesma de `/despesas`: é ela que o
+ * clique abre, e dois totais diferentes com o mesmo rótulo em duas telas
+ * seguidas seria o jeito mais rápido de perder a confiança no painel.
+ */
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
   const { mes, meses } = await resolverMes((await searchParams).mes)
-  const [linhas, categorias, dinheiro, faturas, disponivel] = await Promise.all([
-    buscarExtrato(mes),
-    db.select().from(categoria).orderBy(asc(categoria.nome)),
-    dinheiroNoMes(mes),
-    buscarFaturasQueVencem(mes),
-    disponivelDoMes(mes),
+  const [despesas, categoriasDespesa, receitas, categoriasReceita, previstas, carteira, limites] = await Promise.all([
+    buscarDespesas(mes),
+    buscarCategoriasDespesa(),
+    buscarReceitas(mes),
+    buscarCategoriasReceita(),
+    buscarPrevistas(mes),
+    carteiraDoMes(mes),
+    limitesDoMes(mes),
   ])
-  const resumo = calcularResumo(linhas, faturas)
+
+  const gastos = agruparPorCategoria(despesas, categoriasDespesa)
+  const entradas = agruparPorCategoria(receitas, categoriasReceita)
+  const previstoCentavos = totalPrevisto(previstas)
+  // A sobra em espécie dos meses fechados é dinheiro que ele tem na mão agora,
+  // mas não é receita deste mês — por isso entra somada e discriminada embaixo.
+  const entrouCentavos = entradas.totalGeralCentavos + carteira.transportado
+
+  const orcados = gastos.porCategoria
+    .filter((p) => limites.get(p.categoria.id)?.limiteCentavos != null)
+    .map((p) => ({
+      nome: p.categoria.nome,
+      corVar: corDaCategoria(p.categoria.corSlot),
+      gastoCentavos: p.totalCentavos,
+      limiteCentavos: limites.get(p.categoria.id)!.limiteCentavos!,
+    }))
+    .sort((a, b) => b.gastoCentavos / b.limiteCentavos - a.gastoCentavos / a.limiteCentavos)
+  const resumo = resumirOrcamento(
+    gastos.porCategoria.filter((p) => p.totalCentavos > 0 || (p.categoria.ativa && limites.get(p.categoria.id)?.limiteCentavos != null)),
+    limites
+  )
 
   return (
     <main>
       <div className="topo">
         <div>
           <h1>Cofre</h1>
-          <p className="sub">
-            {rotuloMes(mes, true)} — {linhas.length} transaç{linhas.length === 1 ? 'ão' : 'ões'}
-          </p>
+          <p className="sub">{rotuloMes(mes, true)}</p>
         </div>
-        <FinalizarMes mes={mes} />
       </div>
 
       <SeletorMes meses={meses} mesSelecionado={mes} caminho="/" />
 
       <section className="cartoes">
         <Link href={`/receitas?mes=${mes}`} className="cartao cartao-link">
-          <span>Receitas</span>
-          <strong className="positivo">{formatarCentavos(resumo.receitas)}</strong>
-        </Link>
-        <Link href={`/despesas?mes=${mes}`} className="cartao cartao-link">
-          <span>Despesas</span>
-          <strong className="negativo">{formatarCentavos(resumo.despesas)}</strong>
-          {resumo.faturasCentavos !== 0 && (
-            <small className="cartao-nota">inclui {formatarCentavos(Math.abs(resumo.faturasCentavos))} de fatura</small>
+          <span>Entrou</span>
+          <strong className="positivo">{formatarCentavos(entrouCentavos)}</strong>
+          {carteira.transportado > 0 && (
+            <small className="cartao-nota">
+              inclui {formatarCentavos(carteira.transportado)} em dinheiro que sobrou de meses finalizados
+            </small>
           )}
         </Link>
-        <div className="cartao">
-          <span>Balanço</span>
-          <strong className={resumo.resultado >= 0 ? 'positivo' : 'negativo'}>
-            {formatarCentavos(resumo.resultado)}
-          </strong>
-        </div>
-        <div className="cartao">
-          <span>Dinheiro físico</span>
-          <strong className={dinheiro >= 0 ? undefined : 'negativo'}>{formatarCentavos(dinheiro)}</strong>
-        </div>
+
+        <Link href={`/despesas?mes=${mes}&destaque=cartao-gastos`} className="cartao cartao-link">
+          <span>Saiu</span>
+          <strong className="negativo">{formatarCentavos(gastos.totalGeralCentavos)}</strong>
+          {gastos.totalCartaoCentavos > 0 && (
+            <small className="cartao-nota">
+              inclui {formatarCentavos(gastos.totalCartaoCentavos)} no cartão, pagos na fatura
+            </small>
+          )}
+        </Link>
+
+        <Link href={`/despesas?mes=${mes}&destaque=cartao-previstos`} className="cartao cartao-link">
+          <span>Ainda vai sair</span>
+          <strong className="valor-previsto">{formatarCentavos(previstoCentavos)}</strong>
+          <small className="cartao-nota">
+            {previstas.length === 0
+              ? 'nenhuma despesa recorrente prevista'
+              : `${previstas.length} despesa${previstas.length === 1 ? '' : 's'} recorrente${
+                  previstas.length === 1 ? '' : 's'
+                } ainda por cair`}
+          </small>
+        </Link>
       </section>
 
       <section>
-        <h2>Contas</h2>
-        {disponivel.contas.length === 0 ? (
-          <p className="vazio">Nenhuma conta corrente ou poupança cadastrada ainda — crie uma em Importar CSV.</p>
-        ) : (
-          <ul className="contas-lista">
-            {disponivel.contas.map((c) => (
-              <SaldoConta key={c.id} conta={c} />
-            ))}
-          </ul>
-        )}
+        <Link href={`/despesas?mes=${mes}&destaque=secao-categorias`} className="bloco-link">
+          <h2 className="titulo-secao">
+            Gasto por categoria <span className="bloco-link-nota">ver em Despesas →</span>
+          </h2>
+          <GraficoBarrasCategorias
+            itens={gastos.porCategoria.map((p) => ({
+              nome: p.categoria.nome,
+              totalCentavos: p.totalCentavos,
+              corVar: corDaCategoria(p.categoria.corSlot),
+            }))}
+            vazioLabel={`Nenhuma despesa categorizada em ${rotuloMes(mes)}.`}
+          />
+        </Link>
       </section>
 
-      {resumo.noCartaoCentavos !== 0 && (
-        <p className="aviso-cartao">
-          {formatarCentavos(Math.abs(resumo.noCartaoCentavos))} gastos no cartão em {rotuloMes(mes)} — não saem do caixa
-          agora, entram na fatura do vencimento.
-        </p>
-      )}
-
       <section>
-        <LancamentoDinheiro
-          categorias={categorias}
-          dataPadrao={mes === mesAtual() ? hojeISO() : `${mes}-01`}
-        />
-      </section>
-
-      <FaturasDoMes faturas={faturas} />
-
-      <section>
-        <h2>Extrato</h2>
-        {linhas.length === 0 ? (
-          <p className="vazio">Nenhuma transação em {rotuloMes(mes, true).toLowerCase()}.</p>
-        ) : (
-          <div className="rolagem-tabela">
-            <table className="tabela">
-              <thead>
-                <tr>
-                  <th>Data</th>
-                  <th>Descrição</th>
-                  <th>Conta</th>
-                  <th>Valor</th>
-                  <th>Categoria</th>
-                </tr>
-              </thead>
-              <tbody>
-                {linhas.map((l) => (
-                  <tr key={l.id} className={l.ignorada ? 'ignorada' : l.contaTipo === 'cartao_credito' ? 'no-cartao' : ''}>
-                    <td>{new Date(l.data + 'T00:00:00').toLocaleDateString('pt-BR')}</td>
-                    <td className="descricao">
-                      {l.descricaoOriginal}
-                      {l.faturaVencimento && (
-                        <span className="etiqueta etiqueta-cartao">
-                          cartão · fatura {rotuloMes(l.faturaVencimento.slice(0, 7))}
-                        </span>
-                      )}
-                    </td>
-                    <td>{l.contaNome}</td>
-                    <td className={l.valorCentavos >= 0 ? 'positivo' : 'negativo'}>
-                      {formatarCentavos(l.valorCentavos)}
-                    </td>
-                    <td>
-                      <LinhaTransacao
-                        id={l.id}
-                        categoriaIdAtual={l.categoriaId}
-                        ignoradaAtual={l.ignorada ?? false}
-                        categorias={categorias}
-                        podeExcluir={l.origem === 'manual'}
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <Link href={`/despesas?mes=${mes}&destaque=secao-orcamento`} className="bloco-link">
+          <h2 className="titulo-secao">
+            Orçamento de {rotuloMes(mes)} <span className="bloco-link-nota">ver em Despesas →</span>
+          </h2>
+          <GraficoOrcamento
+            itens={orcados}
+            limiteTotalCentavos={resumo.limiteTotalCentavos}
+            gastoOrcadoCentavos={resumo.gastoOrcadoCentavos}
+            pctUsado={resumo.pctUsado}
+          />
+        </Link>
       </section>
     </main>
   )

@@ -408,3 +408,29 @@ a { color: var(--destaque); }
 .confirmar-pergunta { margin: 0 0 6px; font-weight: 600; }
 .confirmar-nota { margin: 0 0 12px; font-size: 12px; color: var(--suave); line-height: 1.45; }
 .confirmar-acoes { display: flex; gap: 8px; }
+
+/* Bloco inteiro clicável no dashboard (gráfico + título). Sem borda até o hover:
+   o painel é uma leitura, não um formulário cheio de caixas. */
+.bloco-link {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 4px 10px 10px;
+  margin: 0 -10px;
+  transition: border-color 0.15s, background 0.15s;
+}
+.bloco-link:hover { border-color: var(--borda); }
+.titulo-secao { justify-content: space-between; }
+.bloco-link-nota { font-size: 11px; color: var(--suave); text-transform: none; letter-spacing: 0; }
+.bloco-link:hover .bloco-link-nota { color: var(--texto); }
+
+/* Medidor só de leitura do dashboard: mesma barra, sem os botões de limite. */
+.medidores-compactos { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+.medidor-compacto { display: flex; flex-direction: column; gap: 5px; }
+.medidor-compacto-valor { font-variant-numeric: tabular-nums; }
+.medidor-compacto-valor small { color: var(--suave); }
+
+/* Alvo do `?destaque=`: o realce chega no meio da tela, não colado no topo. */
+.cartao, section[id] { scroll-margin-top: 24px; scroll-margin-bottom: 24px; }

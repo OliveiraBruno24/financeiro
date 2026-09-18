@@ -29,7 +29,7 @@ export default async function Historico() {
 
       {meses.length === 0 ? (
         <p className="vazio">
-          Quando você finalizar um mês no <Link href="/">dashboard</Link>, ele aparece aqui.
+          Quando você finalizar um mês no <Link href="/detalhamento">detalhamento</Link>, ele aparece aqui.
         </p>
       ) : (
         <div className="rolagem-tabela">
@@ -48,7 +48,7 @@ export default async function Historico() {
               {meses.map((m) => (
                 <tr key={m.mes}>
                   <td>
-                    <Link href={`/?mes=${m.mes}`}>{rotuloMes(m.mes, true)}</Link>
+                    <Link href={`/detalhamento?mes=${m.mes}`}>{rotuloMes(m.mes, true)}</Link>
                   </td>
                   <td>{m.transacoes}</td>
                   <td className="positivo">{formatarCentavos(m.receitasCentavos)}</td>

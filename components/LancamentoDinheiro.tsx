@@ -44,7 +44,7 @@ export default function LancamentoDinheiro({ categorias, dataPadrao }: Props) {
     setDescricao('')
     setCategoriaId('')
     // Leva pro mês do lançamento, pra ele aparecer na tela.
-    iniciarTransicao(() => router.push(`/?mes=${data.slice(0, 7)}`))
+    iniciarTransicao(() => router.push(`/detalhamento?mes=${data.slice(0, 7)}`))
   }
 
   if (!aberto) {

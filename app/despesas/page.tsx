@@ -10,6 +10,7 @@ import { corDaCategoria, corDoMedidor } from '@/lib/cores'
 import GraficoBarrasCategorias from '@/components/GraficoBarrasCategorias'
 import MedidorOrcamento from '@/components/MedidorOrcamento'
 import AtalhoCategoria from '@/components/AtalhoCategoria'
+import Destaque from '@/components/Destaque'
 import GrupoColapsavel from '@/components/GrupoColapsavel'
 import LinhaTransacao from '@/components/LinhaTransacao'
 import PainelIgnoradas from '@/components/PainelIgnoradas'
@@ -18,8 +19,13 @@ import SeletorMes from '@/components/SeletorMes'
 
 export const dynamic = 'force-dynamic'
 
-export default async function Despesas({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
-  const { mes, meses } = await resolverMes((await searchParams).mes)
+export default async function Despesas({
+  searchParams,
+}: {
+  searchParams: Promise<{ mes?: string; destaque?: string }>
+}) {
+  const parametros = await searchParams
+  const { mes, meses } = await resolverMes(parametros.mes)
   const [linhas, categoriasDespesa, todasCategorias, limites, previstas] = await Promise.all([
     buscarDespesas(mes),
     buscarCategoriasDespesa(),
@@ -46,6 +52,8 @@ export default async function Despesas({ searchParams }: { searchParams: Promise
 
   return (
     <main>
+      <Destaque alvo={parametros.destaque} />
+
       <div className="topo">
         <div>
           <h1>Despesas</h1>
@@ -61,7 +69,7 @@ export default async function Despesas({ searchParams }: { searchParams: Promise
       <SeletorMes meses={meses} mesSelecionado={mes} caminho="/despesas" />
 
       <section className="cartoes">
-        <div className="cartao">
+        <div className="cartao" id="cartao-gastos">
           <span>Gastos</span>
           <strong className="negativo">{formatarCentavos(totalGeralCentavos)}</strong>
           {totalCartaoCentavos > 0 && (
@@ -70,7 +78,7 @@ export default async function Despesas({ searchParams }: { searchParams: Promise
             </small>
           )}
         </div>
-        <div className="cartao">
+        <div className="cartao" id="cartao-previstos">
           <span>Previstos</span>
           <strong className="valor-previsto">{formatarCentavos(previstoCentavos)}</strong>
           {previstas.length > 0 && (
@@ -123,7 +131,7 @@ export default async function Despesas({ searchParams }: { searchParams: Promise
         </section>
       )}
 
-      <section>
+      <section id="secao-categorias">
         <h2>Gasto por categoria</h2>
         <GraficoBarrasCategorias
           itens={porCategoria.map((p) => ({
@@ -136,7 +144,7 @@ export default async function Despesas({ searchParams }: { searchParams: Promise
         />
       </section>
 
-      <section>
+      <section id="secao-orcamento">
         <h2>Orçamento de {rotuloMes(mes)}</h2>
         <p className="dica">Conta o que foi gasto no mês, no débito e no cartão — mesmo o que só será pago na fatura seguinte.</p>
 
