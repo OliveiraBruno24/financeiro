@@ -3,12 +3,12 @@ import { agruparPorCategoria, buscarCategoriasDespesa, buscarDespesas } from '@/
 import { buscarCategoriasReceita, buscarReceitas } from '@/lib/receitas'
 import { buscarPrevistas, totalPrevisto } from '@/lib/recorrencia'
 import { carteiraDoMes } from '@/lib/extrato'
-import { limitesDoMes, resumirOrcamento } from '@/lib/orcamento'
+import { limitesDoMes, maiorGasto, montarOrcamento, resumirOrcamento } from '@/lib/orcamento'
 import { corDaCategoria } from '@/lib/cores'
 import { formatarCentavos } from '@/lib/formato'
 import { resolverMes, rotuloMes } from '@/lib/periodo'
-import GraficoBarrasCategorias from '@/components/GraficoBarrasCategorias'
-import GraficoOrcamento from '@/components/GraficoOrcamento'
+import LinhaOrcamento from '@/components/LinhaOrcamento'
+import ResumoOrcamento from '@/components/ResumoOrcamento'
 import SeletorMes from '@/components/SeletorMes'
 
 export const dynamic = 'force-dynamic'
@@ -41,19 +41,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   // mas não é receita deste mês — por isso entra somada e discriminada embaixo.
   const entrouCentavos = entradas.totalGeralCentavos + carteira.transportado
 
-  const orcados = gastos.porCategoria
-    .filter((p) => limites.get(p.categoria.id)?.limiteCentavos != null)
-    .map((p) => ({
-      nome: p.categoria.nome,
-      corVar: corDaCategoria(p.categoria.corSlot),
-      gastoCentavos: p.totalCentavos,
-      limiteCentavos: limites.get(p.categoria.id)!.limiteCentavos!,
-    }))
-    .sort((a, b) => b.gastoCentavos / b.limiteCentavos - a.gastoCentavos / a.limiteCentavos)
-  const resumo = resumirOrcamento(
-    gastos.porCategoria.filter((p) => p.totalCentavos > 0 || (p.categoria.ativa && limites.get(p.categoria.id)?.limiteCentavos != null)),
-    limites
-  )
+  // Mesma lista de `/despesas` (D29): gasto por categoria e orçamento são um bloco só.
+  const itens = montarOrcamento(gastos.porCategoria, limites)
+  const escalaCentavos = maiorGasto(itens)
+  const resumo = resumirOrcamento(itens, limites)
 
   return (
     <main>
@@ -101,34 +92,36 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       </section>
 
       <section>
-        <Link href={`/despesas?mes=${mes}&destaque=secao-categorias`} className="bloco-link">
-          <h2 className="titulo-secao">
-            Gasto por categoria <span className="bloco-link-nota">ver em Despesas →</span>
-          </h2>
-          <GraficoBarrasCategorias
-            itens={gastos.porCategoria.map((p) => ({
-              nome: p.categoria.nome,
-              totalCentavos: p.totalCentavos,
-              corVar: corDaCategoria(p.categoria.corSlot),
-            }))}
-            vazioLabel={`Nenhuma despesa categorizada em ${rotuloMes(mes)}.`}
-          />
-        </Link>
-      </section>
-
-      <section>
         <Link href={`/despesas?mes=${mes}&destaque=secao-orcamento`} className="bloco-link">
           <h2 className="titulo-secao">
             Orçamento de {rotuloMes(mes)} <span className="bloco-link-nota">ver em Despesas →</span>
           </h2>
-          <GraficoOrcamento
-            itens={orcados}
-            limiteTotalCentavos={resumo.limiteTotalCentavos}
-            gastoOrcadoCentavos={resumo.gastoOrcadoCentavos}
-            pctUsado={resumo.pctUsado}
-          />
+          <ResumoOrcamento {...resumo} />
+          {itens.length === 0 ? (
+            <p className="vazio">Nenhuma despesa categorizada em {rotuloMes(mes)}.</p>
+          ) : (
+            <div className="orcamento-lista">
+              {itens.map((p) => (
+                <LinhaOrcamento
+                  key={p.categoria.id}
+                  categoriaId={p.categoria.id}
+                  nome={p.categoria.nome}
+                  corVar={corDaCategoria(p.categoria.corSlot)}
+                  ativa={p.categoria.ativa}
+                  gastoCentavos={p.totalCentavos}
+                  cartaoCentavos={p.cartaoCentavos}
+                  limiteCentavos={p.limite?.limiteCentavos ?? null}
+                  definidoEm={p.limite?.definidoEm ?? null}
+                  mes={mes}
+                  maiorGastoCentavos={escalaCentavos}
+                  interativo={false}
+                />
+              ))}
+            </div>
+          )}
         </Link>
       </section>
+
     </main>
   )
 }

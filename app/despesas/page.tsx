@@ -3,15 +3,13 @@ import { db } from '@/lib/db'
 import { categoria as categoriaTabela } from '@/lib/db/schema'
 import { buscarDespesas, buscarCategoriasDespesa, categoriasSelecionaveisDespesa, agruparPorCategoria } from '@/lib/despesas'
 import { buscarPrevistas, mesesPorTransacao, totalPrevisto } from '@/lib/recorrencia'
-import { limitesDoMes, resumirOrcamento } from '@/lib/orcamento'
+import { limitesDoMes, maiorGasto, montarOrcamento, resumirOrcamento } from '@/lib/orcamento'
 import { resolverMes, rotuloMes } from '@/lib/periodo'
 import { formatarCentavos } from '@/lib/formato'
-import { corDaCategoria, corDoMedidor } from '@/lib/cores'
-import GraficoBarrasCategorias from '@/components/GraficoBarrasCategorias'
-import MedidorOrcamento from '@/components/MedidorOrcamento'
-import AtalhoCategoria from '@/components/AtalhoCategoria'
+import { corDaCategoria } from '@/lib/cores'
+import LinhaOrcamento from '@/components/LinhaOrcamento'
+import ResumoOrcamento from '@/components/ResumoOrcamento'
 import Destaque from '@/components/Destaque'
-import GrupoColapsavel from '@/components/GrupoColapsavel'
 import LinhaTransacao from '@/components/LinhaTransacao'
 import PainelIgnoradas from '@/components/PainelIgnoradas'
 import RemoverPrevista from '@/components/RemoverPrevista'
@@ -41,14 +39,11 @@ export default async function Despesas({
 
   const { porCategoria, semCategoria, ignoradas, totalGeralCentavos, totalCartaoCentavos } = agruparPorCategoria(linhas, categoriasDespesa)
   const categoriasSelecionaveis = categoriasSelecionaveisDespesa(todasCategorias)
-  // Categoria entra no orçamento se gastou algo, ou se está ativa e tem limite.
-  const medidores = porCategoria.filter((p) => {
-    const limite = limites.get(p.categoria.id)?.limiteCentavos
-    return p.totalCentavos > 0 || (p.categoria.ativa && limite != null)
-  })
-  // Mesmo conjunto dos medidores: o contador soma exatamente o que está listado abaixo dele.
-  const resumo = resumirOrcamento(medidores, limites)
-  const restanteCentavos = resumo.limiteTotalCentavos - resumo.gastoOrcadoCentavos
+  // Uma lista só: gráfico de gasto por categoria e medidor de limite são a mesma linha.
+  const itens = montarOrcamento(porCategoria, limites)
+  const escalaCentavos = maiorGasto(itens)
+  // Mesmo conjunto das linhas: o contador soma exatamente o que está listado abaixo dele.
+  const resumo = resumirOrcamento(itens, limites)
 
   return (
     <main>
@@ -131,78 +126,62 @@ export default async function Despesas({
         </section>
       )}
 
-      <section id="secao-categorias">
-        <h2>Gasto por categoria</h2>
-        <GraficoBarrasCategorias
-          itens={porCategoria.map((p) => ({
-            nome: p.categoria.nome,
-            totalCentavos: p.totalCentavos,
-            corVar: corDaCategoria(p.categoria.corSlot),
-            id: `grafico-${p.categoria.id}`,
-            alvoId: `detalhe-${p.categoria.id}`,
-          }))}
-        />
-      </section>
-
       <section id="secao-orcamento">
         <h2>Orçamento de {rotuloMes(mes)}</h2>
         <p className="dica">Conta o que foi gasto no mês, no débito e no cartão — mesmo o que só será pago na fatura seguinte.</p>
 
-        {resumo.pctUsado != null && (
-          <div className="orcamento-resumo">
-            <div className="orcamento-numeros">
-              <div>
-                <span>Orçado</span>
-                <strong>{formatarCentavos(resumo.limiteTotalCentavos)}</strong>
-              </div>
-              <div>
-                <span>Já gasto</span>
-                <strong className="negativo">{formatarCentavos(resumo.gastoOrcadoCentavos)}</strong>
-              </div>
-              <div>
-                <span>Usado</span>
-                <strong style={{ color: corDoMedidor(resumo.pctUsado) }}>{resumo.pctUsado}%</strong>
-              </div>
-            </div>
-            <div
-              className="medidor-trilha"
-              role="img"
-              aria-label={`${resumo.pctUsado}% do orçamento total de ${formatarCentavos(resumo.limiteTotalCentavos)}`}
-            >
-              <div
-                className="medidor-preenchimento"
-                style={{ width: `${Math.min(resumo.pctUsado, 100)}%`, background: corDoMedidor(resumo.pctUsado) }}
-              />
-            </div>
-            <p className="orcamento-resumo-nota">
-              {restanteCentavos >= 0
-                ? `${formatarCentavos(restanteCentavos)} livres`
-                : `estourou em ${formatarCentavos(Math.abs(restanteCentavos))}`}
-              {resumo.gastoForaCentavos > 0 &&
-                ` · ${formatarCentavos(resumo.gastoForaCentavos)} gastos em categoria sem limite, fora desta conta`}
-            </p>
+        <ResumoOrcamento {...resumo} />
+
+        {itens.length === 0 ? (
+          <p className="vazio">Nenhuma despesa categorizada em {rotuloMes(mes)}.</p>
+        ) : (
+          <div className="orcamento-lista">
+            {itens.map((p) => (
+              <LinhaOrcamento
+                key={`${p.categoria.id}-${mes}`}
+                categoriaId={p.categoria.id}
+                nome={p.categoria.nome}
+                corVar={corDaCategoria(p.categoria.corSlot)}
+                ativa={p.categoria.ativa}
+                gastoCentavos={p.totalCentavos}
+                cartaoCentavos={p.cartaoCentavos}
+                limiteCentavos={p.limite?.limiteCentavos ?? null}
+                definidoEm={p.limite?.definidoEm ?? null}
+                mes={mes}
+                maiorGastoCentavos={escalaCentavos}
+              >
+                {p.transacoes.length > 0 ? (
+                  <div className="rolagem-tabela">
+                    <table className="tabela">
+                      <tbody>
+                        {p.transacoes.map((t) => (
+                          <tr key={t.id}>
+                            <td>{new Date(t.data + 'T00:00:00').toLocaleDateString('pt-BR')}</td>
+                            <td className="descricao">
+                              {t.descricaoOriginal}
+                              {t.noCartao && <span className="etiqueta etiqueta-cartao">cartão</span>}
+                            </td>
+                            <td>{t.contaNome}</td>
+                            <td className="negativo">{formatarCentavos(t.valorCentavos)}</td>
+                            <td>
+                              <LinhaTransacao
+                                id={t.id}
+                                categoriaIdAtual={t.categoriaId}
+                                ignoradaAtual={t.ignorada}
+                                categorias={categoriasSelecionaveis}
+                                recorrencia={{ dataOrigem: t.data, meses: recorrencias.get(t.id) ?? [] }}
+                              />
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : null}
+              </LinhaOrcamento>
+            ))}
           </div>
         )}
-
-        <div className="medidores">
-          {medidores
-            .map((p) => {
-              const limite = limites.get(p.categoria.id)
-              return (
-                <MedidorOrcamento
-                  key={`${p.categoria.id}-${mes}`}
-                  categoriaId={p.categoria.id}
-                  nome={p.categoria.nome}
-                  corVar={corDaCategoria(p.categoria.corSlot)}
-                  gastoCentavos={p.totalCentavos}
-                  cartaoCentavos={p.cartaoCentavos}
-                  limiteCentavos={limite?.limiteCentavos ?? null}
-                  definidoEm={limite?.definidoEm ?? null}
-                  mes={mes}
-                />
-              )
-            })}
-        </div>
       </section>
 
       {previstas.length > 0 && (
@@ -251,62 +230,6 @@ export default async function Despesas({
           <p className="total-previsto">
             Total previsto em {rotuloMes(mes)}: <strong>{formatarCentavos(previstoCentavos)}</strong>
           </p>
-        </section>
-      )}
-
-      {porCategoria.some((p) => p.transacoes.length > 0) && (
-        <section>
-          <h2>Detalhe</h2>
-          {porCategoria
-          .filter((p) => p.transacoes.length > 0)
-          .sort((a, b) => b.totalCentavos - a.totalCentavos)
-          .map((p) => (
-            <GrupoColapsavel
-              key={p.categoria.id}
-              id={`detalhe-${p.categoria.id}`}
-              titulo={
-                <>
-                  <span className="ponto-legenda" style={{ background: corDaCategoria(p.categoria.corSlot) }} />
-                  <AtalhoCategoria
-                    alvo={`grafico-${p.categoria.id}`}
-                    titulo={`Ir para ${p.categoria.nome} no gráfico`}
-                    bloco="center"
-                  >
-                    {p.categoria.nome}
-                  </AtalhoCategoria>
-                  {!p.categoria.ativa && <span className="etiqueta">desativada</span>}
-                  <span className="grupo-categoria-total">{formatarCentavos(p.totalCentavos)}</span>
-                </>
-              }
-            >
-              <div className="rolagem-tabela">
-                <table className="tabela">
-                  <tbody>
-                    {p.transacoes.map((t) => (
-                      <tr key={t.id}>
-                        <td>{new Date(t.data + 'T00:00:00').toLocaleDateString('pt-BR')}</td>
-                        <td className="descricao">
-                          {t.descricaoOriginal}
-                          {t.noCartao && <span className="etiqueta etiqueta-cartao">cartão</span>}
-                        </td>
-                        <td>{t.contaNome}</td>
-                        <td className="negativo">{formatarCentavos(t.valorCentavos)}</td>
-                        <td>
-                          <LinhaTransacao
-                            id={t.id}
-                            categoriaIdAtual={t.categoriaId}
-                            ignoradaAtual={t.ignorada}
-                            categorias={categoriasSelecionaveis}
-                            recorrencia={{ dataOrigem: t.data, meses: recorrencias.get(t.id) ?? [] }}
-                          />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </GrupoColapsavel>
-            ))}
         </section>
       )}
     </main>

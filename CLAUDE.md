@@ -2,8 +2,9 @@
 
 > Este arquivo é a memória de contexto do projeto. Qualquer sessão nova do Claude
 > deve ler este arquivo primeiro, depois `docs/README.md`.
-> Última atualização: 2026-09-18 (conserto do transporte do dinheiro físico: carrega de todo mês anterior,
-> não só dos finalizados — D28; antes: dashboard de gráficos e detalhamento — D28-D29;
+> Última atualização: 2026-09-18 (orçamento e gasto por categoria viraram um bloco só — D30; antes:
+> conserto do transporte do dinheiro físico: carrega de todo mês anterior, não só dos finalizados — D28;
+> dashboard de gráficos e detalhamento — D28-D29;
 > despesa recorrente — D24, disponível real,
 > gasto fixo, parcelamento e metona — ver `docs/10`, itens A7-A10, e o brief em
 > `_bmad-output/planning-artifacts/briefs/`)
@@ -54,6 +55,7 @@ CSV importados manualmente** (não mais Open Finance — ver D11), com:
 | D28 | **Saldo de dinheiro físico transporta de um mês pro outro.** Gasto e recebimento continuam cada um no seu mês (`dinheiroNoMes`), mas a cédula que sobrou não some na virada: setembro com 600 de entrada e 100 de saída deixa 500 na carteira em outubro. O transporte é conta, não lançamento (`dinheiroTransportado` em `lib/extrato.ts`): nada é escrito em `transacao`, o que mantém D26. Transporta **todo mês anterior, finalizado ou não** — ⚠️ a primeira versão exigia mês finalizado, e como finalizar é um clique opcional a carteira zerava em toda virada pra quem nunca clicava (entrada de 650 em agosto + saída de 447 em setembro exibiam -447 em vez de 203). O receio de "número que se mexe sozinho" era do mês EXIBIDO, e esse continua fora do transporte; mês passado que recebe lançamento atrasado tem que mexer o saldo de hoje mesmo, porque a cédula é real. Cada passo tem piso zero: carteira não fica negativa, mês gastando mais do que entrou só significa que havia dinheiro ali antes do painel existir. Dinheiro datado em mês FUTURO não entra na carteira de hoje — isso é regra, não bug. |
 | D29 | **Duas telas, dois trabalhos.** `/` é o **dashboard**: só os números e gráficos do mês (entrou, saiu, ainda vai sair, gasto por categoria, orçamento), cada bloco clicável levando à tela que o explica, com `?destaque=<id>` rolando até o pedaço certo e dando o mesmo realce do atalho gráfico↔detalhe (`lib/realce.ts`). `/detalhamento` é a antiga tela inicial: extrato linha a linha, contas, dinheiro físico, faturas e o botão de finalizar o mês. O dashboard lê tudo pela visão de **consumo** (D22), a mesma de `/despesas` — é ela que o clique abre, e o mesmo rótulo com dois totais diferentes em telas seguidas destruiria a confiança no painel. |
 | D23 | Importação exige o **tipo do arquivo** (extrato de conta / fatura de cartão) escolhido pelo usuário, e o servidor confere pelo cabeçalho (`lib/importadores/detectar.ts`); se não bater, recusa. A conta também precisa ser do tipo compatível. CSV do cartão não tem ID: dedup por data+descrição+valor+ordem de ocorrência. |
+| D30 | **Gasto por categoria + Orçamento = um bloco só, "Orçamento de \<mês\>".** Eram duas seções em sequência repetindo os mesmos nomes de categoria e o mesmo valor gasto; agora é uma linha por categoria, na grade do gráfico de barras (nome · barra · valor). A barra mede o consumo do **limite** (à vista sólido, cartão listrado — D22); categoria sem limite volta a ser comparada com o maior gasto do mês, que é o que o gráfico antigo fazia. À direita, `gasto/limite` (`R$ 1.187,81/2.000,00`) e **é nesse par que se clica pra editar o limite** — não existe mais botão "Editar limite". Embaixo da barra fica a legenda de sempre (`63% do limite de R$ 2.000,00 · R$ 746,79 livres`). A seção "Detalhe" deixou de existir: o extrato da categoria dobra na própria linha, fechado por padrão — aberto, escondia a comparação entre as barras, que é a leitura principal da seção. No dashboard a mesma lista aparece só de leitura (`interativo={false}`): sem dobrar e sem editar limite, porque lá o bloco inteiro é um link pra `/despesas` (D29). |
 
 ## Estado atual
 
@@ -62,12 +64,12 @@ CSV importados manualmente** (não mais Open Finance — ver D11), com:
 - [x] Schema SQLite (`lib/db/schema.ts`): `conta`, `transacao`, `transacao_override`, `categoria`, `importacao`
 - [x] Importador do CSV de **conta corrente do Nubank** (`Data,Valor,Identificador,Descrição`), com dedup
 - [x] Upload pela tela (`/importar`) + criação de conta inline; aceita `.csv`, `.xlsx` e `.txt` (`lib/importadores/xlsx.ts` converte a 1ª aba pra CSV antes de entrar no mesmo parser) — detecção automática de tipo só funciona pro CSV, xlsx exige confirmar o tipo manualmente
-- [x] Dashboard (`/`) só de gráficos do mês (D29): cartões Entrou / Saiu / Ainda vai sair, gasto por categoria e orçamento — todos clicáveis, e o destino chega já rolado e realçado (`components/Destaque.tsx`)
+- [x] Dashboard (`/`) só de gráficos do mês (D29): cartões Entrou / Saiu / Ainda vai sair e o bloco "Orçamento de \<mês\>" (D30) — todos clicáveis, e o destino chega já rolado e realçado (`components/Destaque.tsx`)
 - [x] Detalhamento (`/detalhamento`, a antiga tela inicial) com totais (receitas/despesas/resultado) + extrato editável (categoria, ignorar); o cartão "Dinheiro físico" mostra o movimento **do mês** mais o que sobrou dos meses anteriores (D28) — antes um gasto em espécie de agosto seguia aparecendo em setembro e outubro, e depois a sobra de setembro sumia na virada
 - [x] Menu lateral recolhível em todas as telas (`components/MenuLateral.tsx`), com a escolha guardada em `localStorage`. "Perfil" e "Sair" já aparecem desligados, como gancho do login que vem a seguir
 - [x] Finalizar mês + tela `/historico` (D26): botão verde no dashboard, confirmação Sim/Não, e "Reavaliar" pra devolver o mês
 - [x] Abas de mês começam no mês atual, com os seguintes à direita e os passados depois (`ordenarMesesParaAbas`)
-- [x] Tela `/despesas`: cards de Gastos (vermelho) e Previstos (amarelo) no topo, transações sem categoria com indicador visual, gráfico de barras por categoria, contador do orçamento (total orçado, total gasto e % usada — `resumirOrcamento` em `lib/orcamento.ts`, somando o mesmo conjunto que vira medidor; gasto em categoria sem limite fica fora da % e aparece à parte), medidor por categoria (editável), detalhe agrupado e dobrável (clicar na faixa do título abre/fecha o grupo — `components/GrupoColapsavel.tsx`); o nome da categoria é atalho nos dois sentidos entre "Gasto por categoria" e "Detalhe", com realce que some sozinho (`components/AtalhoCategoria.tsx`)
+- [x] Tela `/despesas`: cards de Gastos (vermelho) e Previstos (amarelo) no topo, transações sem categoria com indicador visual, e a seção única "Orçamento de \<mês\>" (D30) — contador do orçamento (`resumirOrcamento` em `lib/orcamento.ts`, somando o mesmo conjunto que vira linha; gasto em categoria sem limite fica fora da % e aparece à parte) e uma linha por categoria (`components/LinhaOrcamento.tsx`): barra do consumo, `gasto/limite` clicável pra editar o limite, legenda embaixo e o extrato da categoria dobrando na própria linha. A lista das duas telas sai de `montarOrcamento`, e o contador de `ResumoOrcamento`
 - [x] Importador do CSV de **cartão de crédito** do Nubank, com fatura por vencimento (D20–D23)
 - [x] Importador da **fatura de cartão do Banco do Brasil** em TXT (`lib/importadores/bb-cartao.ts`): relatório do Auto-Atendimento (SISBB), em **ISO-8859-1**, largura fixa, com linhas de seção sem data que são ignoradas e data da compra **sem ano** (o ano sai do cabeçalho). Número de parcela vem como `PARC 02/03`
 - [ ] Importador do **Santander**
@@ -121,7 +123,7 @@ financeiro/
 ├── app/
 │   ├── page.tsx                   dashboard: gráficos do mês, cada bloco levando à tela que explica (D29)
 │   ├── detalhamento/page.tsx      totais, contas, dinheiro físico, faturas e extrato editável
-│   ├── despesas/page.tsx          despesas do mês: gráfico, orçamento, detalhe, painel de ignoradas
+│   ├── despesas/page.tsx          despesas do mês: "Orçamento de <mês>" (gráfico + limite + extrato, D30) e painel de ignoradas
 │   ├── receitas/page.tsx          receitas do mês: mesmo layout de despesas, sem orçamento
 │   ├── neutros/page.tsx           lançamentos neutros do mês, pra revisar e recategorizar
 │   ├── categorias/page.tsx        gerenciar categorias
@@ -138,7 +140,9 @@ financeiro/
 │           ├── [id]/override/route.ts upsert parcial da camada humana
 │           ├── [id]/recorrencia/route.ts PUT dos meses em que a despesa se repete (D24)
 │           └── resgatar/route.ts      tira várias do "ignorar"
-├── components/                    LinhaTransacao, RecorrenciaTransacao, RemoverPrevista, SeletorMes, PainelIgnoradas, LancamentoDinheiro, GerenciarCategorias, …
+├── components/                    LinhaOrcamento (a linha de categoria do orçamento, D30), ResumoOrcamento,
+│                                  LinhaTransacao, RecorrenciaTransacao, RemoverPrevista, SeletorMes, PainelIgnoradas,
+│                                  LancamentoDinheiro, GerenciarCategorias, …
 ├── lib/
 │   ├── db/                        schema Drizzle + conexão SQLite
 │   ├── importadores/              detectar.ts (formato pelo cabeçalho ou pelo texto) + um parser por formato (Nubank conta e cartão, cartão BB em TXT) + xlsx.ts (converte pra CSV)
@@ -146,7 +150,7 @@ financeiro/
 │   ├── regras.ts                  categorização automática mínima (pagamento de fatura)
 │   ├── mes.ts                     helpers puros de período (seguro em client)
 │   ├── periodo.ts                 meses com dado + mês selecionado (servidor)
-│   ├── orcamento.ts               limite vigente por categoria no mês
+│   ├── orcamento.ts               limite vigente por categoria no mês + a lista da seção Orçamento (`montarOrcamento`)
 │   ├── despesas.ts / extrato.ts   queries por mês + totais
 │   ├── receitas.ts                queries de receita por mês (reaproveita agruparPorCategoria)
 │   ├── neutros.ts                 lançamentos neutros do mês, agrupados por categoria

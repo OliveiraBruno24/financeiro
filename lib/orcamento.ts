@@ -65,3 +65,30 @@ export function resumirOrcamento(
     pctUsado: limiteTotalCentavos > 0 ? Math.round((gastoOrcadoCentavos / limiteTotalCentavos) * 100) : null,
   }
 }
+
+/**
+ * Lista única da seção "Orçamento de <mês>": gráfico de gasto por categoria e
+ * medidor de limite viraram a mesma coisa, então a mesma lista serve os dois
+ * lados. Entra quem gastou algo no mês ou quem está ativa e tem limite — e sai
+ * ordenada por gasto, como o gráfico de barras sempre foi.
+ *
+ * O limite em vigor vem anexado (`limite`) pra tela não consultar o mapa de novo.
+ */
+export function montarOrcamento<T extends { categoria: { id: string; ativa: boolean }; totalCentavos: number }>(
+  porCategoria: T[],
+  limites: Map<string, LimiteDoMes>
+): (T & { limite: LimiteDoMes | null })[] {
+  return porCategoria
+    .filter((p) => p.totalCentavos > 0 || (p.categoria.ativa && limites.get(p.categoria.id)?.limiteCentavos != null))
+    .map((p) => ({ ...p, limite: limites.get(p.categoria.id) ?? null }))
+    .sort((a, b) => b.totalCentavos - a.totalCentavos)
+}
+
+/**
+ * Denominador das barras sem limite: o maior gasto da lista. Categoria com
+ * limite mede o próprio limite; sem limite não há o que medir, então a barra
+ * volta a ser a comparação entre categorias do gráfico antigo.
+ */
+export function maiorGasto(itens: { totalCentavos: number }[]) {
+  return Math.max(...itens.map((i) => i.totalCentavos), 1)
+}

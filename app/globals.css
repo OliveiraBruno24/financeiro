@@ -123,20 +123,61 @@ input, select { font: inherit; color: var(--texto); background: var(--fundo); bo
 .grafico-barra-preenchimento { height: 100%; border-radius: 4px; }
 .grafico-barra-valor { text-align: right; color: var(--suave); font-variant-numeric: tabular-nums; }
 
-/* Medidor de orçamento por categoria */
-.medidores { display: flex; flex-direction: column; gap: 18px; }
-.medidor { display: flex; flex-direction: column; gap: 6px; }
-.medidor-cabecalho { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; }
-.medidor-rotulo { display: flex; align-items: center; gap: 8px; }
+/* Barra do contador geral do orçamento (o bloco "Orçado / Já gasto / Usado"). */
 .medidor-trilha { background: var(--trilha-medidor); border-radius: 4px; height: 10px; overflow: hidden; display: flex; }
 .medidor-preenchimento { height: 100%; transition: width 0.2s; flex: none; }
 .medidor-preenchimento:first-child { border-radius: 4px 0 0 4px; }
 .medidor-preenchimento:last-child { border-radius: 0 4px 4px 0; }
 .medidor-preenchimento:only-child { border-radius: 4px; }
-.medidor-legenda { display: flex; justify-content: space-between; font-size: 12px; color: var(--suave); }
-.medidor-limite { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--suave); }
-.medidor-limite input { width: 100px; padding: 4px 6px; font-size: 12px; }
-.medidor-sem-limite { font-size: 12px; color: var(--suave); font-style: italic; }
+.medidor-sem-limite { font-style: italic; }
+
+/* Orçamento do mês: uma linha por categoria — o gráfico de barras e o medidor
+   de limite eram duas seções com os mesmos nomes, agora são a mesma coisa.
+   Mesma grade do gráfico de barras (nome · barra · valor), com a nota do limite
+   embaixo alinhada à barra e o extrato da categoria dobrando na própria linha. */
+.orcamento-lista { display: flex; flex-direction: column; gap: 26px; }
+/* Coluna de valor com largura fixa: com `auto` cada linha media a sua, e as
+   barras terminavam em pontos diferentes — num gráfico de comparação isso é
+   justamente o que não pode acontecer. */
+.orcamento-linha { display: grid; grid-template-columns: 140px 1fr 160px; align-items: center; gap: 10px; font-size: 13px; }
+.orcamento-nome {
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+  background: transparent; color: var(--texto); border: 0; border-radius: 4px;
+  padding: 0; font: inherit; text-align: left; cursor: pointer;
+}
+.orcamento-nome-estatico { cursor: inherit; }
+.orcamento-nome-texto { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.orcamento-nome:not(.orcamento-nome-estatico):hover .orcamento-nome-texto { text-decoration: underline; }
+.orcamento-trilha { background: var(--borda); border-radius: 4px; height: 16px; overflow: hidden; display: flex; }
+.orcamento-trilha-clicavel { cursor: pointer; }
+.orcamento-preenchimento { height: 100%; transition: width 0.2s; flex: none; }
+.orcamento-preenchimento:first-child { border-radius: 4px 0 0 4px; }
+.orcamento-preenchimento:last-child { border-radius: 0 4px 4px 0; }
+.orcamento-preenchimento:only-child { border-radius: 4px; }
+/* Listrado = comprado no cartão: já consome a meta, mas só sai do caixa na fatura (D22). */
+.orcamento-cartao { background: repeating-linear-gradient(-45deg, currentColor 0 3px, color-mix(in srgb, currentColor 45%, transparent) 3px 6px); }
+.orcamento-valores { justify-self: end; font-variant-numeric: tabular-nums; color: var(--texto); text-align: right; white-space: nowrap; }
+.orcamento-limite { color: var(--suave); }
+/* O limite se edita clicando no par gasto/limite — daí o tracejado de "dá pra mexer aqui". */
+.orcamento-valores-editavel {
+  background: transparent; border: 0; border-bottom: 1px dashed var(--borda);
+  border-radius: 0; padding: 0 0 1px; font: inherit; cursor: pointer;
+}
+.orcamento-valores-editavel:hover { border-bottom-color: var(--suave); }
+/* Editando, o formulário não cabe na coluna do valor: desce pra linha inteira,
+   alinhado à direita, e as barras acima continuam no lugar. */
+.orcamento-editor { grid-column: 1 / -1; justify-self: end; display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.orcamento-editor input { width: 100px; padding: 4px 6px; font-size: 12px; }
+.orcamento-editor button { padding: 4px 10px; font-size: 12px; }
+/* 150px = coluna do nome (140) + o gap (10): a nota começa onde a barra começa. */
+.orcamento-nota { margin: 6px 0 0 150px; font-size: 12px; color: var(--suave); }
+.orcamento-detalhe { margin: 10px 0 0 150px; }
+@media (max-width: 720px) {
+  .orcamento-linha { grid-template-columns: 1fr 132px; }
+  .orcamento-nome { grid-column: 1 / -1; }
+  .orcamento-valores { font-size: 12px; }
+  .orcamento-nota, .orcamento-detalhe { margin-left: 0; }
+}
 
 .grupo-categoria { margin-bottom: 24px; }
 /* Lista que começa sem h2 antes (neutros) — o espaço viria do título, que aqui seria redundante. */
@@ -218,8 +259,6 @@ a { color: var(--destaque); }
 .amostra-cor-ativa { border-color: var(--texto); box-shadow: 0 0 0 2px var(--fundo) inset; }
 
 /* Cartão de crédito: consumo que ainda não saiu do caixa — mesma cor, listrado. */
-.medidor-cartao { background: repeating-linear-gradient(-45deg, currentColor 0 3px, color-mix(in srgb, currentColor 45%, transparent) 3px 6px); }
-.medidor-divisao { color: var(--suave); font-size: 12px; }
 .etiqueta-cartao { margin-left: 8px; white-space: nowrap; }
 .tabela tr.no-cartao td { color: var(--suave); }
 .tabela tr.no-cartao td.negativo, .tabela tr.no-cartao td.positivo { opacity: 0.75; }
@@ -309,7 +348,7 @@ a { color: var(--destaque); }
   to { background-color: transparent; box-shadow: 0 0 0 8px transparent; }
 }
 .realce { animation: realce-fade 1.6s ease-out; border-radius: 6px; }
-.grupo-categoria, .grafico-barra-linha { scroll-margin-top: 24px; scroll-margin-bottom: 24px; }
+.grupo-categoria, .grafico-barra-linha, .orcamento-item { scroll-margin-top: 24px; scroll-margin-bottom: 24px; }
 
 /* Previsto tem cor própria: não é gasto (vermelho) nem entrada (verde) — é compromisso. */
 .valor-previsto { color: var(--texto-previsto); }
@@ -327,10 +366,6 @@ a { color: var(--destaque); }
 .orcamento-numeros strong { font-size: 20px; font-variant-numeric: tabular-nums; }
 .orcamento-resumo-nota { margin: 8px 0 0; font-size: 13px; color: var(--suave); }
 
-/* Grupo do detalhamento dobra ao clicar na faixa do título; no nome, não (o
-   nome é o atalho pro gráfico). */
-.grupo-dobravel { cursor: pointer; user-select: none; border-radius: 6px; }
-.grupo-dobravel:hover { background: var(--borda); }
 .grupo-seta { color: var(--suave); font-size: 11px; width: 10px; flex: none; }
 
 /* Casca com menu lateral recolhível. O menu é fixo e o conteúdo escorrega pro
@@ -426,11 +461,6 @@ a { color: var(--destaque); }
 .bloco-link-nota { font-size: 11px; color: var(--suave); text-transform: none; letter-spacing: 0; }
 .bloco-link:hover .bloco-link-nota { color: var(--texto); }
 
-/* Medidor só de leitura do dashboard: mesma barra, sem os botões de limite. */
-.medidores-compactos { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
-.medidor-compacto { display: flex; flex-direction: column; gap: 5px; }
-.medidor-compacto-valor { font-variant-numeric: tabular-nums; }
-.medidor-compacto-valor small { color: var(--suave); }
 
 /* Alvo do `?destaque=`: o realce chega no meio da tela, não colado no topo. */
 .cartao, section[id] { scroll-margin-top: 24px; scroll-margin-bottom: 24px; }
