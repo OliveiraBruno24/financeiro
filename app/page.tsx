@@ -37,7 +37,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const gastos = agruparPorCategoria(despesas, categoriasDespesa)
   const entradas = agruparPorCategoria(receitas, categoriasReceita)
   const previstoCentavos = totalPrevisto(previstas)
-  // A sobra em espécie dos meses fechados é dinheiro que ele tem na mão agora,
+  // A sobra em espécie dos meses anteriores é dinheiro que ele tem na mão agora,
   // mas não é receita deste mês — por isso entra somada e discriminada embaixo.
   const entrouCentavos = entradas.totalGeralCentavos + carteira.transportado
 
@@ -72,7 +72,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <strong className="positivo">{formatarCentavos(entrouCentavos)}</strong>
           {carteira.transportado > 0 && (
             <small className="cartao-nota">
-              inclui {formatarCentavos(carteira.transportado)} em dinheiro que sobrou de meses finalizados
+              inclui {formatarCentavos(carteira.transportado)} em dinheiro que sobrou de meses anteriores
             </small>
           )}
         </Link>

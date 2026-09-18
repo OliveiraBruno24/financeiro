@@ -1,7 +1,6 @@
 import { and, desc, eq, gte, lt, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { transacao, transacaoOverride, categoria, conta, fatura } from '@/lib/db/schema'
-import { mesesFinalizados } from '@/lib/finalizacao'
 import type { FaturaDoMes } from '@/lib/fatura'
 import { intervaloDoMes, type Mes } from '@/lib/periodo'
 
@@ -88,25 +87,26 @@ export async function dinheiroNoMes(mes: Mes) {
 }
 
 /**
- * Dinheiro em espécie que sobrou dos meses já finalizados (D28).
+ * Dinheiro em espécie que sobrou dos meses anteriores (D28).
  *
  * Gasto e recebimento ficam cada um no seu mês (`dinheiroNoMes`), mas a cédula
  * que sobrou não some na virada: se entraram 600 e saíram 100 em setembro, os
- * 500 continuam na carteira em outubro. O transporte acontece só quando o mês é
- * FINALIZADO — enquanto ele está aberto o valor ainda pode mudar, e adiantar a
- * sobra faria o mês seguinte exibir um número que se mexe sozinho.
+ * 500 continuam na carteira em outubro.
+ *
+ * Transporta TODO mês anterior, finalizado ou não. Antes só mês finalizado
+ * transportava, e como finalizar é um clique opcional, quem nunca clicou via a
+ * carteira zerar em toda virada: entrada de 650 em agosto e saída de 447 em
+ * setembro exibiam -447 em vez dos 203 que estão no bolso. O receio de "número
+ * que se mexe sozinho" era do mês EXIBIDO, e esse continua fora do transporte —
+ * mês passado que recebe lançamento atrasado tem que mexer o saldo de hoje
+ * mesmo, porque a cédula é real e já está na carteira.
  *
  * É conta, não lançamento: nada é escrito em `transacao`, o que mantém D26
- * ("finalizar é só uma marca") e deixa reabrir o mês desfazer o transporte.
- * O piso a cada passo é zero porque carteira não fica negativa — mês fechado
- * com mais saída do que entrada só significa que gastou dinheiro que já estava
- * lá antes do painel existir.
+ * ("finalizar é só uma marca"). O piso a cada passo é zero porque carteira não
+ * fica negativa — mês que gastou mais do que entrou só significa que havia
+ * dinheiro ali antes do painel existir.
  */
 export async function dinheiroTransportado(mes: Mes): Promise<number> {
-  const finalizados = await mesesFinalizados()
-  const anteriores = [...finalizados].filter((m) => m < mes).sort()
-  if (anteriores.length === 0) return 0
-
   const porMes = await db
     .select({
       mes: sql<string>`substr(${transacao.data}, 1, 7)`,
@@ -118,13 +118,13 @@ export async function dinheiroTransportado(mes: Mes): Promise<number> {
     .where(and(eq(conta.tipo, 'dinheiro'), sql`coalesce(${transacaoOverride.ignorada}, 0) = 0`))
     .groupBy(sql`substr(${transacao.data}, 1, 7)`)
 
-  const movimento = new Map(porMes.map((l) => [l.mes, l.saldo]))
+  const anteriores = porMes.filter((l) => l.mes < mes).sort((a, b) => a.mes.localeCompare(b.mes))
   let saldo = 0
-  for (const m of anteriores) saldo = Math.max(0, saldo + (movimento.get(m) ?? 0))
+  for (const l of anteriores) saldo = Math.max(0, saldo + l.saldo)
   return saldo
 }
 
-/** Carteira do mês: o que veio dos meses fechados, o que andou agora, e o total. */
+/** Carteira do mês: o que veio dos meses anteriores, o que andou agora, e o total. */
 export async function carteiraDoMes(mes: Mes) {
   const [transportado, movimento] = await Promise.all([dinheiroTransportado(mes), dinheiroNoMes(mes)])
   return { transportado, movimento, saldo: transportado + movimento }

@@ -64,7 +64,7 @@ export default async function Detalhamento({ searchParams }: { searchParams: Pro
           <strong className={carteira.saldo >= 0 ? undefined : 'negativo'}>{formatarCentavos(carteira.saldo)}</strong>
           {carteira.transportado > 0 && (
             <small className="cartao-nota">
-              {formatarCentavos(carteira.transportado)} vieram de meses finalizados
+              {formatarCentavos(carteira.transportado)} vieram de meses anteriores
               {carteira.movimento !== 0 && ` · ${formatarCentavos(carteira.movimento)} de movimento no mês`}
             </small>
           )}
