@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import MenuLateral from '@/components/MenuLateral'
+import ProvedorSessao from '@/components/ProvedorSessao'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -11,10 +12,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="pt-BR">
       <body>
-        <div className="app">
-          <MenuLateral />
-          <div className="conteudo">{children}</div>
-        </div>
+        <ProvedorSessao>
+          <div className="app">
+            <MenuLateral />
+            <div className="conteudo">{children}</div>
+          </div>
+        </ProvedorSessao>
       </body>
     </html>
   )

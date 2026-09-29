@@ -15,7 +15,9 @@ function enderecosLocais(): string[] {
 }
 
 const nextConfig: NextConfig = {
-  allowedDevOrigins: enderecosLocais(),
+  // "*.trycloudflare.com" cobre o túnel do Cloudflare usado pro celular acessar
+  // de fora da rede local (a URL de um túnel avulso muda a cada reinício).
+  allowedDevOrigins: [...enderecosLocais(), '*.trycloudflare.com'],
 }
 
 export default nextConfig

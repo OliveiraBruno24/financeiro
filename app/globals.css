@@ -420,9 +420,19 @@ a { color: var(--destaque); }
 .menu-item-ativo { background: var(--borda); font-weight: 600; }
 .menu-item svg { flex: none; }
 .menu-rodape { margin-top: auto; display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--borda); padding-top: 8px; }
-/* Perfil e Sair ainda não existem: parecem item, mas não convidam ao clique. */
+/* Nome de quem está logado: parece item, mas não convida ao clique. */
 .menu-item-futuro { color: var(--suave); opacity: 0.55; cursor: default; }
 .menu-item-futuro:hover { background: transparent; }
+.menu-item-botao { background: transparent; border: 0; width: 100%; text-align: left; cursor: pointer; font: inherit; }
+
+.entrar { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+.entrar-cartao {
+  border: 1px solid var(--borda); border-radius: 12px; padding: 32px 28px;
+  display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center;
+  min-width: 280px;
+}
+.entrar-cartao .menu-marca { font-size: 20px; font-weight: 600; }
+.botao-google { display: flex; align-items: center; gap: 8px; }
 
 @media (max-width: 720px) {
   .menu { width: 56px; }

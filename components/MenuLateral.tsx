@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { signOut, useSession } from 'next-auth/react'
 
 type Item = { href: string; rotulo: string; icone: React.ReactNode }
 
@@ -25,13 +26,10 @@ const ITENS: Item[] = [
 
 const CHAVE = 'cofre:menu-recolhido'
 
-/**
- * Menu lateral recolhível. Perfil e Sair já aparecem, mas desligados: o painel
- * ainda não tem login, e um link que não leva a lugar nenhum é pior que um
- * aviso de que a coisa ainda vem.
- */
+/** Menu lateral recolhível, com Sair (logout) e o nome de quem está logado. */
 export default function MenuLateral() {
   const caminho = usePathname()
+  const { data: sessao } = useSession()
   const [recolhido, setRecolhido] = useState(false)
 
   // Lê a preferência depois da montagem: no servidor não existe localStorage, e
@@ -55,6 +53,8 @@ export default function MenuLateral() {
       return novo
     })
   }
+
+  if (caminho === '/entrar') return null
 
   return (
     <aside className={recolhido ? 'menu menu-recolhido' : 'menu'}>
@@ -91,20 +91,22 @@ export default function MenuLateral() {
       </nav>
 
       <div className="menu-rodape">
-        {[
-          { rotulo: 'Perfil', icone: <I d="M8 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM3 14c0-2.2 2.2-3.5 5-3.5s5 1.3 5 3.5" /> },
-          { rotulo: 'Sair', icone: <I d="M10 11l3-3-3-3M13 8H6M8 2H3v12h5" /> },
-        ].map((item) => (
-          <span
-            key={item.rotulo}
-            className="menu-item menu-item-futuro"
-            title={`${item.rotulo} chega junto com o login`}
-            aria-disabled="true"
-          >
-            {item.icone}
-            {!recolhido && <span>{item.rotulo}</span>}
-          </span>
-        ))}
+        <span
+          className="menu-item menu-item-futuro"
+          title={sessao?.user?.email ?? ''}
+          aria-disabled="true"
+        >
+          <I d="M8 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM3 14c0-2.2 2.2-3.5 5-3.5s5 1.3 5 3.5" />
+          {!recolhido && <span>{sessao?.user?.name ?? 'Perfil'}</span>}
+        </span>
+        <button
+          type="button"
+          className="menu-item menu-item-botao"
+          onClick={() => signOut({ callbackUrl: '/entrar' })}
+        >
+          <I d="M10 11l3-3-3-3M13 8H6M8 2H3v12h5" />
+          {!recolhido && <span>Sair</span>}
+        </button>
       </div>
     </aside>
   )
