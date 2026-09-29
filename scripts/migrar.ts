@@ -21,7 +21,7 @@ const CATEGORIAS_PADRAO: { nome: string; tipo: 'despesa' | 'receita' | 'neutra';
   { nome: 'Contas e utilidades', tipo: 'despesa', corSlot: 4 },
   { nome: 'Saúde', tipo: 'despesa', corSlot: 5 },
   { nome: 'Lazer', tipo: 'despesa', corSlot: 6 },
-  { nome: 'Compras', tipo: 'despesa', corSlot: 7 },
+  { nome: 'Compras da casa', tipo: 'despesa', corSlot: 7 },
   { nome: 'Investimento', tipo: 'neutra', corSlot: 1 },
   { nome: 'Transferência entre contas', tipo: 'neutra', corSlot: 2 },
   { nome: CATEGORIA_PAGAMENTO_FATURA, tipo: 'neutra', corSlot: 3 },
