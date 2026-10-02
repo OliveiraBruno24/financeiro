@@ -113,6 +113,7 @@ CSV importados manualmente** (não mais Open Finance — ver D11), com:
   **o painel não tem autenticação**, então expor na rede é um ato deliberado, não o padrão.
 - Não rodar `npm run build` com o `npm run dev` no ar: os dois usam `.next` e o build troca os chunks debaixo do servidor de dev, que passa a servir 404 de JS — a página abre mas não hidrata, e nada clicável funciona. Parar o dev antes, ou `rm -rf .next` e reiniciar.
 - Migração nova do drizzle-kit: conferir se o `when` no `_journal.json` é maior que o da anterior (a 0001 tem `when` no futuro; se for menor, o migrator pula a migração em silêncio).
+- ⚠️ **Branch `claude/amazing-mayer-0e487k` = experimento de deploy no Cloudflare (Workers + D1, um banco por pessoa), NÃO é a `main`.** Aqui o banco é o D1 (`getDb()` por requisição, `await` em tudo, `db.transaction` virou `executarLote` em `lib/db/lotes.ts`); no `next dev` ele é emulado em `.wrangler/`. Setup local: `npm run db:migrar && npm run db:semear`. O `data/cofre.db` e o `better-sqlite3` continuam só na `main`. Banco por pessoa não escala pra deploy real — esta branch não deve ser mesclada na `main` sem decidir isso de novo.
 - Nunca commitar segredos. Só variável de ambiente (`.env.local`, fora do git).
 
 ## Estrutura

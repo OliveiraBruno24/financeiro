@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm'
-import { db } from '@/lib/db'
+import { getDb } from '@/lib/db'
 import { transacao } from '@/lib/db/schema'
 import { definirMeses, MAX_PARCELAS } from '@/lib/recorrencia'
 import { mesValido } from '@/lib/mes'
@@ -17,6 +17,7 @@ const MAX_MESES = MAX_PARCELAS
  * não é dinheiro que se moveu.
  */
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const db = await getDb()
   const { id } = await params
 
   let corpo: unknown

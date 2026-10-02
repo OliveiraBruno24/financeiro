@@ -1,5 +1,5 @@
 import { and, eq, gte, lt } from 'drizzle-orm'
-import { db } from '@/lib/db'
+import { getDb } from '@/lib/db'
 import { transacao, transacaoOverride, categoria, conta } from '@/lib/db/schema'
 import { intervaloDoMes, type Mes } from '@/lib/periodo'
 
@@ -22,6 +22,7 @@ export type LinhaNeutra = {
  * pra conferir se algo caiu aqui por engano.
  */
 export async function buscarNeutros(mes: Mes): Promise<LinhaNeutra[]> {
+  const db = await getDb()
   const { inicio, fim } = intervaloDoMes(mes)
   const linhas = await db
     .select({

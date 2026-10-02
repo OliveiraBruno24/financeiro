@@ -1,5 +1,5 @@
 import { asc, inArray } from 'drizzle-orm'
-import { db } from '@/lib/db'
+import { getDb } from '@/lib/db'
 import { conta } from '@/lib/db/schema'
 import { saldoAtual } from '@/lib/saldo'
 import { limitesDoMes } from '@/lib/orcamento'
@@ -37,6 +37,7 @@ export type Disponivel = {
  *              com orcamento_mensal vigente e limiteCentavos não nulo)
  */
 export async function disponivelDoMes(mes: Mes): Promise<Disponivel> {
+  const db = await getDb()
   const linhasConta = await db
     .select()
     .from(conta)

@@ -1,5 +1,6 @@
 import { and, eq, inArray, sql } from 'drizzle-orm'
-import { db } from '@/lib/db'
+import { getDb } from '@/lib/db'
+import { executarLote } from '@/lib/db/lotes'
 import { transacao, transacaoOverride, transacaoRecorrencia, categoria, conta } from '@/lib/db/schema'
 import { mesesEntre, proximoMes, type Mes } from '@/lib/periodo'
 
@@ -29,6 +30,7 @@ export type LinhaPrevista = {
  * então também não é compromisso amanhã.
  */
 export async function buscarPrevistas(mes: Mes): Promise<LinhaPrevista[]> {
+  const db = await getDb()
   const linhas = await db
     .select({
       transacaoId: transacao.id,
@@ -71,6 +73,7 @@ export function totalPrevisto(linhas: LinhaPrevista[]): number {
  * o que foi escolhido antes. Uma consulta só, não uma por linha.
  */
 export async function mesesPorTransacao(ids: string[]): Promise<Map<string, Mes[]>> {
+  const db = await getDb()
   const mapa = new Map<string, Mes[]>()
   if (ids.length === 0) return mapa
 
@@ -90,12 +93,11 @@ export async function mesesPorTransacao(ids: string[]): Promise<Map<string, Mes[
 
 /** Substitui o conjunto de meses de uma transação — lista vazia desliga a recorrência. */
 export async function definirMeses(id: string, meses: Mes[]) {
-  db.transaction((tx) => {
-    tx.delete(transacaoRecorrencia).where(eq(transacaoRecorrencia.transacaoId, id)).run()
-    for (const mes of meses) {
-      tx.insert(transacaoRecorrencia).values({ transacaoId: id, mes }).run()
-    }
-  })
+  const db = await getDb()
+  await executarLote(db, [
+    db.delete(transacaoRecorrencia).where(eq(transacaoRecorrencia.transacaoId, id)),
+    ...meses.map((mes) => db.insert(transacaoRecorrencia).values({ transacaoId: id, mes })),
+  ])
 }
 
 /**
@@ -223,6 +225,7 @@ export function descricaoNoMes(descricao: string, mesOrigem: Mes, mes: Mes): str
  * arquivo do banco manda: é ele que reescreve os meses.
  */
 export async function sincronizarParcelas(contaId: string) {
+  const db = await getDb()
   const linhas = await db
     .select({ id: transacao.id, data: transacao.data, descricaoOriginal: transacao.descricaoOriginal })
     .from(transacao)
@@ -232,15 +235,15 @@ export async function sincronizarParcelas(contaId: string) {
   if (plano.size === 0) return { parceladas: 0, previsoes: 0 }
 
   let previsoes = 0
-  db.transaction((tx) => {
-    for (const [id, meses] of plano) {
-      tx.delete(transacaoRecorrencia).where(eq(transacaoRecorrencia.transacaoId, id)).run()
-      for (const mes of meses) {
-        tx.insert(transacaoRecorrencia).values({ transacaoId: id, mes }).run()
-        previsoes++
-      }
+  const comandos = []
+  for (const [id, meses] of plano) {
+    comandos.push(db.delete(transacaoRecorrencia).where(eq(transacaoRecorrencia.transacaoId, id)))
+    for (const mes of meses) {
+      comandos.push(db.insert(transacaoRecorrencia).values({ transacaoId: id, mes }))
+      previsoes++
     }
-  })
+  }
+  await executarLote(db, comandos)
   return { parceladas: plano.size, previsoes }
 }
 

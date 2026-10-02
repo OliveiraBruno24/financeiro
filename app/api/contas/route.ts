@@ -1,13 +1,15 @@
 import { randomUUID } from 'node:crypto'
-import { db } from '@/lib/db'
+import { getDb } from '@/lib/db'
 import { conta } from '@/lib/db/schema'
 
 export async function GET() {
+  const db = await getDb()
   const contas = await db.select().from(conta)
   return Response.json(contas)
 }
 
 export async function POST(req: Request) {
+  const db = await getDb()
   const { nome, instituicao, tipo } = (await req.json()) as {
     nome?: string
     instituicao?: string

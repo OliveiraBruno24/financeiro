@@ -1,5 +1,6 @@
 import { networkInterfaces } from 'node:os'
 import type { NextConfig } from 'next'
+import { initOpenNextCloudflareForDev } from '@opennextjs/cloudflare'
 
 /**
  * Endereços IPv4 desta máquina na rede local. Em desenvolvimento o Next recusa
@@ -19,3 +20,6 @@ const nextConfig: NextConfig = {
 }
 
 export default nextConfig
+
+// Em `next dev`, expõe os bindings do wrangler.jsonc (o D1) com um banco emulado local.
+initOpenNextCloudflareForDev()

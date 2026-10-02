@@ -1,9 +1,10 @@
 import { inArray } from 'drizzle-orm'
-import { db } from '@/lib/db'
+import { getDb } from '@/lib/db'
 import { transacaoOverride } from '@/lib/db/schema'
 
 /** Tira várias transações do "ignorar" de uma vez, mantendo categoria e observação. */
 export async function POST(req: Request) {
+  const db = await getDb()
   const { ids } = (await req.json()) as { ids?: string[] }
   if (!Array.isArray(ids) || ids.length === 0) {
     return Response.json({ error: 'ids é obrigatório' }, { status: 400 })

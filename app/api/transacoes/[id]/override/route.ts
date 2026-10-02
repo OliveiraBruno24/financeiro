@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm'
-import { db } from '@/lib/db'
+import { getDb } from '@/lib/db'
 import { transacaoOverride } from '@/lib/db/schema'
 
 /**
@@ -7,6 +7,7 @@ import { transacaoOverride } from '@/lib/db/schema'
  * Só os campos enviados mudam — trocar a categoria não apaga a observação, etc.
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const db = await getDb()
   const { id } = await params
   const corpo = (await req.json()) as {
     categoriaId?: string | null

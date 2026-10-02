@@ -1,14 +1,16 @@
 import { randomUUID } from 'node:crypto'
-import { db } from '@/lib/db'
+import { getDb } from '@/lib/db'
 import { categoria } from '@/lib/db/schema'
 
 const TIPOS = ['despesa', 'receita', 'neutra'] as const
 
 export async function GET() {
+  const db = await getDb()
   return Response.json(await db.select().from(categoria))
 }
 
 export async function POST(req: Request) {
+  const db = await getDb()
   const { nome, tipo, corSlot } = (await req.json()) as { nome?: string; tipo?: string; corSlot?: number | null }
 
   if (!nome?.trim()) return Response.json({ error: 'nome é obrigatório' }, { status: 400 })

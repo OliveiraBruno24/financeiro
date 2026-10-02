@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
-import { db } from '@/lib/db'
+import { getDb } from '@/lib/db'
+import { executarLote } from '@/lib/db/lotes'
 import { conta, importacao, transacao, transacaoOverride } from '@/lib/db/schema'
 
 /**
@@ -9,6 +10,7 @@ import { conta, importacao, transacao, transacaoOverride } from '@/lib/db/schema
  * já manda no extrato.
  */
 export async function POST(req: Request) {
+  const db = await getDb()
   const corpo = (await req.json()) as {
     tipo?: 'entrada' | 'saida'
     valorCentavos?: number
@@ -50,37 +52,35 @@ export async function POST(req: Request) {
   const importacaoId = randomUUID()
   const valorComSinal = tipo === 'entrada' ? valorCentavos! : -valorCentavos!
 
-  db.transaction((tx) => {
-    tx.insert(importacao)
-      .values({
-        id: importacaoId,
-        contaId: carteira.id,
-        nomeArquivo: 'Lançamento manual',
-        linhasNovas: 1,
-        linhasDuplicadas: 0,
-        importadaEm: agora,
-      })
-      .run()
-    tx.insert(transacao)
-      .values({
-        id,
-        contaId: carteira.id,
-        importacaoId,
-        identificadorExterno: `manual:${id}`,
-        data,
-        valorCentavos: valorComSinal,
-        descricaoOriginal: descricao.trim(),
-        payloadBruto: JSON.stringify(corpo),
-        origem: 'manual',
-        criadaEm: agora,
-      })
-      .run()
-    if (corpo.categoriaId) {
-      tx.insert(transacaoOverride)
-        .values({ transacaoId: id, categoriaId: corpo.categoriaId, ignorada: false, editadaEm: agora })
-        .run()
-    }
-  })
+  await executarLote(db, [
+    db.insert(importacao).values({
+      id: importacaoId,
+      contaId: carteira.id,
+      nomeArquivo: 'Lançamento manual',
+      linhasNovas: 1,
+      linhasDuplicadas: 0,
+      importadaEm: agora,
+    }),
+    db.insert(transacao).values({
+      id,
+      contaId: carteira.id,
+      importacaoId,
+      identificadorExterno: `manual:${id}`,
+      data,
+      valorCentavos: valorComSinal,
+      descricaoOriginal: descricao.trim(),
+      payloadBruto: JSON.stringify(corpo),
+      origem: 'manual',
+      criadaEm: agora,
+    }),
+    ...(corpo.categoriaId
+      ? [
+          db
+            .insert(transacaoOverride)
+            .values({ transacaoId: id, categoriaId: corpo.categoriaId, ignorada: false, editadaEm: agora }),
+        ]
+      : []),
+  ])
 
   return Response.json({ ok: true, id })
 }

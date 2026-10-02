@@ -1,11 +1,12 @@
 import { asc, eq, sql } from 'drizzle-orm'
-import { db } from '@/lib/db'
+import { getDb } from '@/lib/db'
 import { categoria, transacaoOverride } from '@/lib/db/schema'
 import GerenciarCategorias from '@/components/GerenciarCategorias'
 
 export const dynamic = 'force-dynamic'
 
 export default async function Categorias() {
+  const db = await getDb()
   const categorias = await db
     .select({
       id: categoria.id,

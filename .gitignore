@@ -10,3 +10,6 @@ extratoBank/
 *.tsbuildinfo
 .claude/settings.local.json
 _bmad/config.user.toml
+
+.wrangler/
+.open-next/

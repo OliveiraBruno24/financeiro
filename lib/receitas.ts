@@ -1,5 +1,5 @@
 import { and, eq, gte, lt } from 'drizzle-orm'
-import { db } from '@/lib/db'
+import { getDb } from '@/lib/db'
 import { transacao, transacaoOverride, categoria, conta } from '@/lib/db/schema'
 import type { LinhaDespesa } from '@/lib/despesas'
 import { intervaloDoMes, type Mes } from '@/lib/periodo'
@@ -10,6 +10,7 @@ import { intervaloDoMes, type Mes } from '@/lib/periodo'
  * reaproveitar sem duplicar a lógica de agrupamento.
  */
 export async function buscarReceitas(mes: Mes): Promise<LinhaDespesa[]> {
+  const db = await getDb()
   const { inicio, fim } = intervaloDoMes(mes)
   const linhas = await db
     .select({
@@ -35,5 +36,6 @@ export async function buscarReceitas(mes: Mes): Promise<LinhaDespesa[]> {
 
 /** Inclui categorias desativadas: transações antigas continuam agrupadas nelas. */
 export async function buscarCategoriasReceita() {
+  const db = await getDb()
   return db.select().from(categoria).where(eq(categoria.tipo, 'receita'))
 }

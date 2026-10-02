@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { db } from '@/lib/db'
+import { getDb } from '@/lib/db'
 import { fatura, transacao, transacaoRecorrencia } from '@/lib/db/schema'
 import { mesesFinalizados } from '@/lib/finalizacao'
 import { mesAtual, mesValido, ordenarMesesParaAbas, type Mes } from '@/lib/mes'
@@ -13,6 +13,7 @@ export * from '@/lib/mes'
  * Mês finalizado (D26) fica fora: ele vive em `/historico` até ser reaberto.
  */
 export async function listarMeses(): Promise<Mes[]> {
+  const db = await getDb()
   const linhas = await db
     .selectDistinct({ mes: sql<string>`substr(${transacao.data}, 1, 7)` })
     .from(transacao)
@@ -32,6 +33,7 @@ export async function listarMeses(): Promise<Mes[]> {
  * movimento, senão o mês mais recente com transação.
  */
 export async function resolverMes(parametro: string | string[] | undefined) {
+  const db = await getDb()
   const meses = await listarMeses()
   if (mesValido(parametro)) {
     if (!meses.includes(parametro)) meses.push(parametro)

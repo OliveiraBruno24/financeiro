@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm'
-import { db } from '@/lib/db'
+import { getDb } from '@/lib/db'
 import { categoria } from '@/lib/db/schema'
 
 const TIPOS = ['despesa', 'receita', 'neutra'] as const
@@ -9,6 +9,7 @@ const TIPOS = ['despesa', 'receita', 'neutra'] as const
  * desativar tira a categoria das listas, mas o histórico continua com ela.
  */
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const db = await getDb()
   const { id } = await params
   const corpo = (await req.json()) as { nome?: string; tipo?: string; corSlot?: number | null; ativa?: boolean }
 

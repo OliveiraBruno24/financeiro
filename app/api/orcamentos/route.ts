@@ -1,9 +1,10 @@
-import { db } from '@/lib/db'
+import { getDb } from '@/lib/db'
 import { orcamentoMensal } from '@/lib/db/schema'
 import { mesValido } from '@/lib/periodo'
 
 /** Define o limite da categoria a partir de um mês (vale pros meses seguintes até mudar de novo — D18). */
 export async function PUT(req: Request) {
+  const db = await getDb()
   const { categoriaId, mes, limiteCentavos } = (await req.json()) as {
     categoriaId?: string
     mes?: string

@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cofre",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "binding": "ASSETS", "directory": ".open-next/assets" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "cofre-local",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "lib/db/migracoes"
+    }
+  ]
+}

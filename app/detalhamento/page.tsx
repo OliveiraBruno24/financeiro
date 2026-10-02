@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { asc } from 'drizzle-orm'
-import { db } from '@/lib/db'
+import { getDb } from '@/lib/db'
 import { categoria } from '@/lib/db/schema'
 import { buscarExtrato, calcularResumo, carteiraDoMes } from '@/lib/extrato'
 import { buscarFaturasQueVencem } from '@/lib/fatura'
@@ -17,6 +17,7 @@ import FinalizarMes from '@/components/FinalizarMes'
 export const dynamic = 'force-dynamic'
 
 export default async function Detalhamento({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
+  const db = await getDb()
   const { mes, meses } = await resolverMes((await searchParams).mes)
   const [linhas, categorias, carteira, faturas, disponivel] = await Promise.all([
     buscarExtrato(mes),

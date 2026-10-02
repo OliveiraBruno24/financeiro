@@ -1,5 +1,5 @@
 import { desc, eq, sql } from 'drizzle-orm'
-import { db } from '@/lib/db'
+import { getDb } from '@/lib/db'
 import { mesFinalizado, transacao } from '@/lib/db/schema'
 import { intervaloDoMes, type Mes } from '@/lib/mes'
 
@@ -10,6 +10,7 @@ import { intervaloDoMes, type Mes } from '@/lib/mes'
  */
 
 export async function mesesFinalizados(): Promise<Set<Mes>> {
+  const db = await getDb()
   const linhas = await db.select({ mes: mesFinalizado.mes }).from(mesFinalizado)
   return new Set(linhas.map((l) => l.mes))
 }
@@ -24,6 +25,7 @@ export type MesNoHistorico = {
 
 /** Meses finalizados, do mais recente pro mais antigo, com um resumo de cada. */
 export async function buscarHistorico(): Promise<MesNoHistorico[]> {
+  const db = await getDb()
   const linhas = await db.select().from(mesFinalizado).orderBy(desc(mesFinalizado.mes))
 
   return Promise.all(
@@ -50,6 +52,7 @@ export async function buscarHistorico(): Promise<MesNoHistorico[]> {
 }
 
 export async function finalizarMes(mes: Mes) {
+  const db = await getDb()
   await db
     .insert(mesFinalizado)
     .values({ mes, finalizadoEm: new Date() })
@@ -58,5 +61,6 @@ export async function finalizarMes(mes: Mes) {
 
 /** Devolve o mês pra tela principal. */
 export async function reabrirMes(mes: Mes) {
+  const db = await getDb()
   await db.delete(mesFinalizado).where(eq(mesFinalizado.mes, mes))
 }

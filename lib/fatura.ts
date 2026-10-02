@@ -1,5 +1,5 @@
 import { and, asc, eq, gte, inArray, lt } from 'drizzle-orm'
-import { db } from '@/lib/db'
+import { getDb } from '@/lib/db'
 import { categoria, conta, fatura, transacao, transacaoOverride } from '@/lib/db/schema'
 import { intervaloDoMes, type Mes } from '@/lib/periodo'
 
@@ -26,6 +26,7 @@ export type FaturaDoMes = {
  * Faturas que VENCEM no mês — é aqui que a compra no crédito vira saída de caixa (D20).
  */
 export async function buscarFaturasQueVencem(mes: Mes): Promise<FaturaDoMes[]> {
+  const db = await getDb()
   const { inicio, fim } = intervaloDoMes(mes)
   const faturas = await db
     .select({ id: fatura.id, vencimento: fatura.vencimento, contaNome: conta.nome })

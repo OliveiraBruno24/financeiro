@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm'
-import { db } from '@/lib/db'
+import { getDb } from '@/lib/db'
 import { conta } from '@/lib/db/schema'
 
 const DATA_ISO = /^(\d{4})-(\d{2})-(\d{2})$/
@@ -22,6 +22,7 @@ function dataIsoValida(data: string): boolean {
  * nome/instituicao, que continuam só criáveis por `POST /api/contas`.
  */
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const db = await getDb()
   const { id } = await params
   const [existente] = await db.select().from(conta).where(eq(conta.id, id))
   if (!existente) return Response.json({ error: 'conta não encontrada' }, { status: 404 })

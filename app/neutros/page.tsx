@@ -1,5 +1,5 @@
 import { asc } from 'drizzle-orm'
-import { db } from '@/lib/db'
+import { getDb } from '@/lib/db'
 import { categoria as categoriaTabela } from '@/lib/db/schema'
 import { buscarNeutros, agruparNeutrosPorCategoria } from '@/lib/neutros'
 import { resolverMes, rotuloMes } from '@/lib/periodo'
@@ -11,6 +11,7 @@ import SeletorMes from '@/components/SeletorMes'
 export const dynamic = 'force-dynamic'
 
 export default async function Neutros({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
+  const db = await getDb()
   const { mes, meses } = await resolverMes((await searchParams).mes)
   const [linhas, todasCategorias] = await Promise.all([
     buscarNeutros(mes),

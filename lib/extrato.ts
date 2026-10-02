@@ -1,10 +1,11 @@
 import { and, desc, eq, gte, lt, sql } from 'drizzle-orm'
-import { db } from '@/lib/db'
+import { getDb } from '@/lib/db'
 import { transacao, transacaoOverride, categoria, conta, fatura } from '@/lib/db/schema'
 import type { FaturaDoMes } from '@/lib/fatura'
 import { intervaloDoMes, type Mes } from '@/lib/periodo'
 
 export async function buscarExtrato(mes: Mes) {
+  const db = await getDb()
   const { inicio, fim } = intervaloDoMes(mes)
   const linhas = await db
     .select({
@@ -69,6 +70,7 @@ export function calcularResumo(linhas: Awaited<ReturnType<typeof buscarExtrato>>
  * o cartão da tela mostra um mês, então tem que somar só aquele mês.
  */
 export async function dinheiroNoMes(mes: Mes) {
+  const db = await getDb()
   const { inicio, fim } = intervaloDoMes(mes)
   const [linha] = await db
     .select({ saldo: sql<number>`coalesce(sum(${transacao.valorCentavos}), 0)` })
@@ -107,6 +109,7 @@ export async function dinheiroNoMes(mes: Mes) {
  * dinheiro ali antes do painel existir.
  */
 export async function dinheiroTransportado(mes: Mes): Promise<number> {
+  const db = await getDb()
   const porMes = await db
     .select({
       mes: sql<string>`substr(${transacao.data}, 1, 7)`,

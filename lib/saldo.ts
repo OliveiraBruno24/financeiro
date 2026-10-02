@@ -1,5 +1,5 @@
 import { and, eq, gt, sql } from 'drizzle-orm'
-import { db } from '@/lib/db'
+import { getDb } from '@/lib/db'
 import { conta, transacao, transacaoOverride } from '@/lib/db/schema'
 
 /**
@@ -12,6 +12,7 @@ import { conta, transacao, transacaoOverride } from '@/lib/db/schema'
  * quebra nada em conta que nunca recebeu um saldo de referência.
  */
 export async function saldoAtual(contaId: string): Promise<number | null> {
+  const db = await getDb()
   const [linha] = await db.select().from(conta).where(eq(conta.id, contaId))
   if (!linha || linha.saldoManualData == null || linha.saldoManualCentavos == null) return null
 

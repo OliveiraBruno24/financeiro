@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { and, eq } from 'drizzle-orm'
-import { db } from '@/lib/db'
+import { getDb } from '@/lib/db'
+import { emFatias, executarLote } from '@/lib/db/lotes'
 import { categoria, conta, fatura, importacao, transacao, transacaoOverride } from '@/lib/db/schema'
 import { parseNubankConta } from '@/lib/importadores/nubank-conta'
 import { parseNubankCartao } from '@/lib/importadores/nubank-cartao'
@@ -20,6 +21,7 @@ function erro(mensagem: string) {
 }
 
 export async function POST(req: Request) {
+  const db = await getDb()
   const form = await req.formData()
   const arquivo = form.get('arquivo')
   const contaId = form.get('contaId')
@@ -92,61 +94,67 @@ export async function POST(req: Request) {
 
   const importacaoId = randomUUID()
   const agora = new Date()
+  const comandos = []
   let faturaId: string | null = null
 
-  db.transaction((tx) => {
-    if (tipoArquivo === 'cartao') {
-      const [existente] = tx
-        .select()
-        .from(fatura)
-        .where(and(eq(fatura.contaId, contaId), eq(fatura.vencimento, vencimento as string)))
-        .all()
-      faturaId = existente?.id ?? randomUUID()
-      if (!existente) {
-        tx.insert(fatura).values({ id: faturaId, contaId, vencimento: vencimento as string, criadaEm: agora }).run()
-      }
+  if (tipoArquivo === 'cartao') {
+    const [existente] = await db
+      .select()
+      .from(fatura)
+      .where(and(eq(fatura.contaId, contaId), eq(fatura.vencimento, vencimento as string)))
+    faturaId = existente?.id ?? randomUUID()
+    if (!existente) {
+      comandos.push(db.insert(fatura).values({ id: faturaId, contaId, vencimento: vencimento as string, criadaEm: agora }))
     }
+  }
 
-    tx.insert(importacao)
-      .values({
-        id: importacaoId,
-        contaId,
-        nomeArquivo: arquivo.name,
-        linhasNovas: novas.length,
-        linhasDuplicadas: linhas.length - novas.length,
-        importadaEm: agora,
-      })
-      .run()
+  comandos.push(
+    db.insert(importacao).values({
+      id: importacaoId,
+      contaId,
+      nomeArquivo: arquivo.name,
+      linhasNovas: novas.length,
+      linhasDuplicadas: linhas.length - novas.length,
+      importadaEm: agora,
+    })
+  )
 
-    for (const l of novas) {
-      const id = randomUUID()
-      // Parcela é cobrada na fatura, não na data da compra — que a fatura repete
-      // igual em todas elas. Sem isso, as parcelas do mesmo plano empilham no mês
-      // da compra. A data original fica no payload bruto.
-      const parcelada = tipoArquivo === 'cartao' && lerParcela(l.descricaoOriginal) !== null
-      const data = parcelada ? dataDaParcelaNaFatura(l.data, vencimento as string) : l.data
-      tx.insert(transacao)
-        .values({
-          id,
-          contaId,
-          importacaoId,
-          identificadorExterno: l.identificadorExterno,
-          data,
-          valorCentavos: l.valorCentavos,
-          descricaoOriginal: l.descricaoOriginal,
-          payloadBruto: JSON.stringify(l.payloadBruto),
-          faturaId,
-          criadaEm: agora,
-        })
-        .run()
+  const transacoes: (typeof transacao.$inferInsert)[] = []
+  const overrides: (typeof transacaoOverride.$inferInsert)[] = []
+  for (const l of novas) {
+    const id = randomUUID()
+    // Parcela é cobrada na fatura, não na data da compra — que a fatura repete
+    // igual em todas elas. Sem isso, as parcelas do mesmo plano empilham no mês
+    // da compra. A data original fica no payload bruto.
+    const parcelada = tipoArquivo === 'cartao' && lerParcela(l.descricaoOriginal) !== null
+    const data = parcelada ? dataDaParcelaNaFatura(l.data, vencimento as string) : l.data
+    transacoes.push({
+      id,
+      contaId,
+      importacaoId,
+      identificadorExterno: l.identificadorExterno,
+      data,
+      valorCentavos: l.valorCentavos,
+      descricaoOriginal: l.descricaoOriginal,
+      payloadBruto: JSON.stringify(l.payloadBruto),
+      origem: 'importacao',
+      faturaId,
+      criadaEm: agora,
+    })
 
-      const nomeCategoria = categoriaAutomatica(l.descricaoOriginal)
-      const categoriaId = nomeCategoria ? categoriaPorNome.get(nomeCategoria.toLowerCase()) : undefined
-      if (categoriaId) {
-        tx.insert(transacaoOverride).values({ transacaoId: id, categoriaId, ignorada: false, editadaEm: agora }).run()
-      }
+    const nomeCategoria = categoriaAutomatica(l.descricaoOriginal)
+    const categoriaId = nomeCategoria ? categoriaPorNome.get(nomeCategoria.toLowerCase()) : undefined
+    if (categoriaId) {
+      overrides.push({ transacaoId: id, categoriaId, ignorada: false, observacao: null, editadaEm: agora })
     }
-  })
+  }
+
+  // Limite de 100 parâmetros por consulta no D1: 11 colunas = 9 linhas por INSERT,
+  // 5 colunas = 20. Tudo no mesmo lote atômico — a override depende da transação (FK).
+  for (const fatia of emFatias(transacoes, 9)) comandos.push(db.insert(transacao).values(fatia))
+  for (const fatia of emFatias(overrides, 20)) comandos.push(db.insert(transacaoOverride).values(fatia))
+
+  await executarLote(db, comandos)
 
   // "Parcela 7/12": as que faltam viram previsão (D25). Roda sobre a conta toda,
   // não só sobre as linhas novas — assim a parcela que acabou de chegar substitui

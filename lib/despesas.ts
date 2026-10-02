@@ -1,5 +1,5 @@
 import { and, eq, gte, lt } from 'drizzle-orm'
-import { db } from '@/lib/db'
+import { getDb } from '@/lib/db'
 import { transacao, transacaoOverride, categoria, conta } from '@/lib/db/schema'
 import { intervaloDoMes, type Mes } from '@/lib/periodo'
 
@@ -20,6 +20,7 @@ export type LinhaDespesa = {
  * da compra, mesmo sendo paga só na fatura do mês seguinte. É a base do orçamento.
  */
 export async function buscarDespesas(mes: Mes): Promise<LinhaDespesa[]> {
+  const db = await getDb()
   const { inicio, fim } = intervaloDoMes(mes)
   const linhas = await db
     .select({
@@ -45,6 +46,7 @@ export async function buscarDespesas(mes: Mes): Promise<LinhaDespesa[]> {
 
 /** Inclui categorias desativadas: transações antigas continuam agrupadas nelas. */
 export async function buscarCategoriasDespesa() {
+  const db = await getDb()
   return db.select().from(categoria).where(eq(categoria.tipo, 'despesa'))
 }
 

@@ -1,5 +1,5 @@
 import { asc } from 'drizzle-orm'
-import { db } from '@/lib/db'
+import { getDb } from '@/lib/db'
 import { categoria as categoriaTabela } from '@/lib/db/schema'
 import { buscarDespesas, buscarCategoriasDespesa, categoriasSelecionaveisDespesa, agruparPorCategoria } from '@/lib/despesas'
 import { buscarPrevistas, mesesPorTransacao, totalPrevisto } from '@/lib/recorrencia'
@@ -22,6 +22,7 @@ export default async function Despesas({
 }: {
   searchParams: Promise<{ mes?: string; destaque?: string }>
 }) {
+  const db = await getDb()
   const parametros = await searchParams
   const { mes, meses } = await resolverMes(parametros.mes)
   const [linhas, categoriasDespesa, todasCategorias, limites, previstas] = await Promise.all([
