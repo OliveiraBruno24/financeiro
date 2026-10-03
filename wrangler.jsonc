@@ -9,8 +9,8 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "cofre-local",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_name": "cofre",
+      "database_id": "90dd912e-0026-4716-a487-827188345e65",
       "migrations_dir": "lib/db/migracoes"
     }
   ]
