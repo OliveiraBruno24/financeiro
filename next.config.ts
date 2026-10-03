@@ -21,5 +21,6 @@ const nextConfig: NextConfig = {
 
 export default nextConfig
 
-// Em `next dev`, expõe os bindings do wrangler.jsonc (o D1) com um banco emulado local.
-initOpenNextCloudflareForDev()
+// Só em `next dev`: expõe os bindings do wrangler.jsonc (o D1) com um banco emulado local.
+// No build não: cada worker do Next subiria um workerd e eles derrubam uns aos outros.
+if (process.env.NODE_ENV === 'development') initOpenNextCloudflareForDev()
