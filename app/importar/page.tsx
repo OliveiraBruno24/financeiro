@@ -33,11 +33,16 @@ export default function Importar() {
   const [detectado, setDetectado] = useState<TipoArquivo | null | undefined>(undefined)
   const [vencimento, setVencimento] = useState('')
   const [status, setStatus] = useState<{ tipo: 'ok' | 'erro' | 'info'; texto: string } | null>(null)
+  // Demonstração: o servidor ignora o conteúdo do arquivo e grava lançamentos de exemplo.
+  const [demo, setDemo] = useState(false)
 
   useEffect(() => {
     fetch('/api/contas')
       .then((r) => r.json())
       .then((c: Conta[]) => setTodasContas(c))
+    fetch('/api/importar')
+      .then((r) => r.json())
+      .then((m: { mock: boolean }) => setDemo(m.mock))
   }, [])
 
   const contas = tipoArquivo
@@ -95,15 +100,20 @@ export default function Importar() {
     setCriandoConta(false)
   }
 
+  // Sem vencimento no nome do arquivo, sugere dia 10 do mês que vem (só serve de rótulo na demonstração).
+  function vencimentoPadrao() {
+    const d = new Date()
+    return `${new Date(d.getFullYear(), d.getMonth() + 1, 10).toISOString().slice(0, 7)}-10`
+  }
+
   const divergente = detectado != null && tipoArquivo !== '' && detectado !== tipoArquivo
   const podeImportar =
     !!arquivo &&
     !!contaId &&
     tipoArquivo !== '' &&
     !criandoConta &&
-    detectado !== null &&
-    !divergente &&
-    (tipoArquivo !== 'cartao' || vencimento !== '')
+    (demo || (detectado !== null && !divergente)) &&
+    (tipoArquivo !== 'cartao' || demo || vencimento !== '')
 
   async function importar() {
     if (!podeImportar) return
@@ -112,7 +122,7 @@ export default function Importar() {
     form.append('arquivo', arquivo!)
     form.append('contaId', contaId)
     form.append('tipoArquivo', tipoArquivo)
-    if (tipoArquivo === 'cartao') form.append('vencimento', vencimento)
+    if (tipoArquivo === 'cartao') form.append('vencimento', vencimento || vencimentoPadrao())
     const r = await fetch('/api/importar', { method: 'POST', body: form })
     const resultado = await r.json()
     if (!r.ok) {
@@ -129,6 +139,12 @@ export default function Importar() {
   return (
     <main>
       <h1>Importar extrato</h1>
+      {demo && (
+        <p className="dica">
+          Modo demonstração: o conteúdo do arquivo não é lido. Ao importar, entram lançamentos de exemplo, e
+          importar de novo mostra como a detecção de duplicados funciona.
+        </p>
+      )}
       <p className="sub">Nubank: extrato de conta ou fatura de cartão, em CSV ou XLSX. Banco do Brasil: fatura de cartão, em TXT.</p>
 
       <section>
@@ -153,14 +169,14 @@ export default function Importar() {
       <section>
         <h2>2. Arquivo</h2>
         <input type="file" accept=".csv,.xlsx,.txt" onChange={(e) => escolherArquivo(e.target.files?.[0] ?? null)} />
-        {detectado === null && <p className="erro">Formato não reconhecido.</p>}
+        {detectado === null && !demo && <p className="erro">Formato não reconhecido.</p>}
         {detectado && !divergente && (
           <p className="dica">Detectado: {ROTULO_TIPO_ARQUIVO[detectado]}.</p>
         )}
         {arquivo?.name.toLowerCase().endsWith('.xlsx') && (
           <p className="dica">Arquivo .xlsx — confirme o tipo acima, a detecção automática só olha o CSV.</p>
         )}
-        {divergente && (
+        {divergente && !demo && (
           <p className="erro">
             Você escolheu {ROTULO_TIPO_ARQUIVO[tipoArquivo as TipoArquivo]}, mas o arquivo parece ser{' '}
             {ROTULO_TIPO_ARQUIVO[detectado!]}.{' '}

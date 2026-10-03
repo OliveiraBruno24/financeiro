@@ -4,6 +4,7 @@
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-09-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "vars": { "IMPORTACAO_MOCK": "1" },
   "assets": { "binding": "ASSETS", "directory": ".open-next/assets" },
   "d1_databases": [
     {

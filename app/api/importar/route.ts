@@ -6,7 +6,9 @@ import { categoria, conta, fatura, importacao, transacao, transacaoOverride } fr
 import { parseNubankConta } from '@/lib/importadores/nubank-conta'
 import { parseNubankCartao } from '@/lib/importadores/nubank-cartao'
 import { decodificarLatin1, parseBancoDoBrasilCartao } from '@/lib/importadores/bb-cartao'
-import { converterXlsxParaCsv } from '@/lib/importadores/xlsx'
+import type { LinhaNormalizada } from '@/lib/importadores/nubank-conta'
+import { gerarLinhasMock } from '@/lib/importadores/mock'
+import { importacaoEmMock } from '@/lib/importadores/modo'
 import { detectarFormato, ROTULO_TIPO_ARQUIVO, type TipoArquivo } from '@/lib/importadores/detectar'
 import { categoriaAutomatica } from '@/lib/regras'
 import { dataDaParcelaNaFatura, lerParcela, sincronizarParcelas } from '@/lib/recorrencia'
@@ -18,6 +20,57 @@ const TIPOS_CONTA_POR_ARQUIVO: Record<TipoArquivo, string[]> = {
 
 function erro(mensagem: string) {
   return Response.json({ error: mensagem }, { status: 400 })
+}
+
+/** Fluxo real: lê o arquivo, confere o tipo pelo cabeçalho e passa pelo parser do formato. */
+async function lerArquivo(
+  arquivo: File,
+  tipoArquivo: TipoArquivo
+): Promise<{ linhas: LinhaNormalizada[] } | { erro: string }> {
+  const nome = arquivo.name.toLowerCase()
+  let texto: string
+  try {
+    // Import dinâmico: o exceljs é pesado e só custa quando alguém manda um .xlsx.
+    if (nome.endsWith('.xlsx')) {
+      const { converterXlsxParaCsv } = await import('@/lib/importadores/xlsx')
+      texto = await converterXlsxParaCsv(await arquivo.arrayBuffer())
+    }
+    // O TXT do BB vem em ISO-8859-1: lido como UTF-8, os acentos viram lixo e o
+    // cabeçalho deixa de ser reconhecido.
+    else if (nome.endsWith('.txt')) texto = decodificarLatin1(await arquivo.arrayBuffer())
+    else texto = await arquivo.text()
+  } catch (e) {
+    return { erro: e instanceof Error ? e.message : 'não foi possível ler o arquivo' }
+  }
+
+  // O usuário diz o tipo, o sistema confere pelo cabeçalho — os dois têm que bater.
+  const formato = detectarFormato(texto)
+  if (!formato) {
+    return {
+      erro: 'formato não reconhecido (hoje: extrato de conta e fatura de cartão do Nubank em CSV ou xlsx, e fatura de cartão do Banco do Brasil em TXT)',
+    }
+  }
+  if (formato.tipo !== tipoArquivo) {
+    return {
+      erro: `você escolheu ${ROTULO_TIPO_ARQUIVO[tipoArquivo]}, mas o arquivo parece ser ${ROTULO_TIPO_ARQUIVO[formato.tipo]}`,
+    }
+  }
+
+  try {
+    const linhas =
+      formato.id === 'bb-cartao'
+        ? parseBancoDoBrasilCartao(texto)
+        : tipoArquivo === 'cartao'
+          ? parseNubankCartao(texto)
+          : parseNubankConta(texto)
+    return { linhas }
+  } catch (e) {
+    return { erro: e instanceof Error ? e.message : 'não foi possível ler o arquivo' }
+  }
+}
+
+export async function GET() {
+  return Response.json({ mock: await importacaoEmMock() })
 }
 
 export async function POST(req: Request) {
@@ -35,31 +88,6 @@ export async function POST(req: Request) {
     return erro('escolha se o arquivo é extrato de conta ou fatura de cartão')
   }
 
-  const nome = arquivo.name.toLowerCase()
-  let texto: string
-  try {
-    if (nome.endsWith('.xlsx')) texto = await converterXlsxParaCsv(await arquivo.arrayBuffer())
-    // O TXT do BB vem em ISO-8859-1: lido como UTF-8, os acentos viram lixo e o
-    // cabeçalho deixa de ser reconhecido.
-    else if (nome.endsWith('.txt')) texto = decodificarLatin1(await arquivo.arrayBuffer())
-    else texto = await arquivo.text()
-  } catch (e) {
-    return erro(e instanceof Error ? e.message : 'não foi possível ler o arquivo')
-  }
-
-  // O usuário diz o tipo, o sistema confere pelo cabeçalho — os dois têm que bater.
-  const formato = detectarFormato(texto)
-  if (!formato) {
-    return erro(
-      'formato não reconhecido (hoje: extrato de conta e fatura de cartão do Nubank em CSV ou xlsx, e fatura de cartão do Banco do Brasil em TXT)'
-    )
-  }
-  if (formato.tipo !== tipoArquivo) {
-    return erro(
-      `você escolheu ${ROTULO_TIPO_ARQUIVO[tipoArquivo]}, mas o arquivo parece ser ${ROTULO_TIPO_ARQUIVO[formato.tipo]}`
-    )
-  }
-
   const [contaDestino] = await db.select().from(conta).where(eq(conta.id, contaId))
   if (!contaDestino) return erro('conta não encontrada')
   if (!TIPOS_CONTA_POR_ARQUIVO[tipoArquivo].includes(contaDestino.tipo)) {
@@ -69,17 +97,12 @@ export async function POST(req: Request) {
     return erro('informe a data de vencimento da fatura')
   }
 
-  let linhas
-  try {
-    linhas =
-      formato.id === 'bb-cartao'
-        ? parseBancoDoBrasilCartao(texto)
-        : tipoArquivo === 'cartao'
-          ? parseNubankCartao(texto)
-          : parseNubankConta(texto)
-  } catch (e) {
-    return erro(e instanceof Error ? e.message : 'não foi possível ler o arquivo')
-  }
+  // Demonstração: o arquivo enviado não é lido, entram lançamentos de exemplo.
+  const lido = (await importacaoEmMock())
+    ? { linhas: gerarLinhasMock(tipoArquivo, typeof vencimento === 'string' ? vencimento : null, new Date()) }
+    : await lerArquivo(arquivo, tipoArquivo)
+  if ('erro' in lido) return erro(lido.erro)
+  const linhas = lido.linhas
 
   // Dedup pelo identificador (RN-032 adaptada). No cartão, a chave é montada pelo importador.
   const existentes = await db
