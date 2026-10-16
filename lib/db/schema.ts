@@ -111,9 +111,9 @@ export const transacaoOverride = sqliteTable('transacao_override', {
 })
 
 /**
- * Despesa recorrente: "esta transação se repete nestes meses" (D24). Guarda só o
- * vínculo — descrição, valor, conta e categoria são sempre lidos da transação de
- * origem, então recategorizar a origem corrige todas as previsões de uma vez.
+ * Despesa recorrente: "esta transação se repete nestes meses" (D24). Descrição,
+ * valor e conta são lidos da transação de origem; a categoria é de cada mês
+ * (D31), pra recategorizar valer só dali pra frente.
  *
  * O que vira previsão NÃO é transação: nada é escrito em `transacao`, porque o
  * dinheiro ainda não se moveu. Some do saldo, do balanço e do orçamento, e
@@ -125,6 +125,13 @@ export const transacaoRecorrencia = sqliteTable(
     transacaoId: text('transacao_id').notNull().references(() => transacao.id),
     /** 'YYYY-MM' — mês em que a despesa é esperada de novo. */
     mes: text('mes').notNull(),
+    /**
+     * Categoria da previsão NESTE mês (D31). Gravada quando o mês é marcado e
+     * reescrita só pra frente quando a categoria muda — assim recategorizar em
+     * novembro não mexe em outubro. Nulo (linha anterior a esta coluna) = a da
+     * transação de origem.
+     */
+    categoriaId: text('categoria_id').references(() => categoria.id),
   },
   (t) => ({ pk: primaryKey({ columns: [t.transacaoId, t.mes] }) })
 )

@@ -222,8 +222,11 @@ export default function Importar() {
                 <input type="date" value={vencimento} onChange={(e) => setVencimento(e.target.value)} required />
               </label>
               <p className="dica">
-                As compras aparecem na data em que foram feitas, mas o total só sai do caixa no mês do vencimento.
-                O Nubank já coloca essa data no nome do arquivo.
+                As compras aparecem na data em que foram feitas, e as parcelas no mês anterior ao vencimento — o
+                mês de consumo da fatura. O total só sai do caixa no mês do vencimento.{' '}
+                {arquivo?.name.toLowerCase().endsWith('.txt')
+                  ? 'O TXT do Banco do Brasil não traz essa data: confira no app do banco.'
+                  : 'O Nubank já coloca essa data no nome do arquivo.'}
               </p>
             </div>
           )}

@@ -30,7 +30,12 @@ export async function buscarReceitas(mes: Mes): Promise<LinhaDespesa[]> {
     .where(and(gte(transacao.valorCentavos, 0), gte(transacao.data, inicio), lt(transacao.data, fim)))
     .orderBy(transacao.data)
 
-  return linhas.map(({ contaTipo, ...l }) => ({ ...l, noCartao: contaTipo === 'cartao_credito', ignorada: l.ignorada ?? false }))
+  return linhas.map(({ contaTipo, ...l }) => ({
+    ...l,
+    noCartao: contaTipo === 'cartao_credito',
+    ignorada: l.ignorada ?? false,
+    prevista: null,
+  }))
 }
 
 /** Inclui categorias desativadas: transações antigas continuam agrupadas nelas. */

@@ -11,7 +11,7 @@ Estado: **Fase 0** — provando a conexão com a Pluggy antes de construir o res
 ```bash
 npm install
 cp .env.example .env.local     # preencha com as credenciais do meu.pluggy.ai
-npm run dev                    # http://localhost:3000
+npm run dev                    # localhost + IP da rede (npm run dev:local = só localhost)
 ```
 
 ## Fase 0 — o script de descoberta

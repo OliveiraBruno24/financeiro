@@ -1,0 +1,1 @@
+ALTER TABLE `transacao_recorrencia` ADD `categoria_id` text REFERENCES categoria(id);

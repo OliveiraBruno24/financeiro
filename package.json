@@ -3,8 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "dev:rede": "next dev -H 0.0.0.0",
+    "dev": "node scripts/dev.mjs",
+    "dev:local": "next dev",
     "build": "next build",
     "start": "next start",
     "start:rede": "next start -H 0.0.0.0",

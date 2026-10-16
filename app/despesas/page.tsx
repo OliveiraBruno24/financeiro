@@ -12,10 +12,20 @@ import ResumoOrcamento from '@/components/ResumoOrcamento'
 import Destaque from '@/components/Destaque'
 import LinhaTransacao from '@/components/LinhaTransacao'
 import PainelIgnoradas from '@/components/PainelIgnoradas'
+import DetalheCartao from '@/components/DetalheCartao'
 import RemoverPrevista from '@/components/RemoverPrevista'
 import SeletorMes from '@/components/SeletorMes'
 
 export const dynamic = 'force-dynamic'
+
+/**
+ * Parcela prevista não é linha de `transacao` (D32): não dá pra categorizar nem
+ * ignorar aqui. Quem manda é a parcela real — mudar a categoria dela vale
+ * daquele mês em diante (D31), inclusive pra esta.
+ */
+function ParcelaPrevistaNota({ dataOrigem }: { dataOrigem: string }) {
+  return <small className="nota-prevista">segue a parcela de {rotuloMes(dataOrigem.slice(0, 7))}</small>
+}
 
 export default async function Despesas({
   searchParams,
@@ -37,7 +47,26 @@ export default async function Despesas({
   ])
   const previstoCentavos = totalPrevisto(previstas)
 
-  const { porCategoria, semCategoria, ignoradas, totalGeralCentavos, totalCartaoCentavos } = agruparPorCategoria(linhas, categoriasDespesa)
+  const { porCategoria, semCategoria, ignoradas, totalGeralCentavos, totalCartaoCentavos, noCartao } = agruparPorCategoria(
+    linhas,
+    categoriasDespesa
+  )
+  // Mesmo array da soma do card: o painel lista exatamente o que compõe "inclui R$ X no cartão".
+  const categoriaPorId = new Map(categoriasDespesa.map((c) => [c.id, c]))
+  const itensCartao = noCartao.map((l) => {
+    const cat = l.categoriaId ? categoriaPorId.get(l.categoriaId) : undefined
+    return {
+      id: l.id,
+      data: l.data,
+      descricao: l.descricaoOriginal,
+      valorCentavos: l.valorCentavos,
+      contaNome: l.contaNome,
+      categoriaNome: cat?.nome ?? null,
+      corVar: cat ? corDaCategoria(cat.corSlot) : null,
+      prevista: l.prevista !== null,
+      faturaVencimento: l.faturaVencimento ?? null,
+    }
+  })
   const categoriasSelecionaveis = categoriasSelecionaveisDespesa(todasCategorias)
   // Uma lista só: gráfico de gasto por categoria e medidor de limite são a mesma linha.
   const itens = montarOrcamento(porCategoria, limites)
@@ -68,9 +97,7 @@ export default async function Despesas({
           <span>Gastos</span>
           <strong className="negativo">{formatarCentavos(totalGeralCentavos)}</strong>
           {totalCartaoCentavos > 0 && (
-            <small className="cartao-nota">
-              inclui {formatarCentavos(totalCartaoCentavos)} no cartão, pagos na fatura
-            </small>
+            <DetalheCartao itens={itensCartao} totalCentavos={totalCartaoCentavos} rotuloMes={rotuloMes(mes)} />
           )}
         </div>
         <div className="cartao" id="cartao-previstos">
@@ -107,16 +134,21 @@ export default async function Despesas({
                     <td className="descricao">
                       <span className="ponto-atencao" /> {l.descricaoOriginal}
                       {l.noCartao && <span className="etiqueta etiqueta-cartao">cartão</span>}
+                      {l.prevista && <span className="etiqueta">a importar</span>}
                     </td>
                     <td className="negativo">{formatarCentavos(l.valorCentavos)}</td>
                     <td>
-                      <LinhaTransacao
-                        id={l.id}
-                        categoriaIdAtual={null}
-                        ignoradaAtual={false}
-                        categorias={categoriasSelecionaveis}
-                        recorrencia={{ dataOrigem: l.data, meses: recorrencias.get(l.id) ?? [] }}
-                      />
+                      {l.prevista ? (
+                        <ParcelaPrevistaNota dataOrigem={l.prevista.dataOrigem} />
+                      ) : (
+                        <LinhaTransacao
+                          id={l.id}
+                          categoriaIdAtual={null}
+                          ignoradaAtual={false}
+                          categorias={categoriasSelecionaveis}
+                          recorrencia={{ dataOrigem: l.data, meses: recorrencias.get(l.id) ?? [] }}
+                        />
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -160,17 +192,22 @@ export default async function Despesas({
                             <td className="descricao">
                               {t.descricaoOriginal}
                               {t.noCartao && <span className="etiqueta etiqueta-cartao">cartão</span>}
+                              {t.prevista && <span className="etiqueta">a importar</span>}
                             </td>
                             <td>{t.contaNome}</td>
                             <td className="negativo">{formatarCentavos(t.valorCentavos)}</td>
                             <td>
-                              <LinhaTransacao
-                                id={t.id}
-                                categoriaIdAtual={t.categoriaId}
-                                ignoradaAtual={t.ignorada}
-                                categorias={categoriasSelecionaveis}
-                                recorrencia={{ dataOrigem: t.data, meses: recorrencias.get(t.id) ?? [] }}
-                              />
+                              {t.prevista ? (
+                                <ParcelaPrevistaNota dataOrigem={t.prevista.dataOrigem} />
+                              ) : (
+                                <LinhaTransacao
+                                  id={t.id}
+                                  categoriaIdAtual={t.categoriaId}
+                                  ignoradaAtual={t.ignorada}
+                                  categorias={categoriasSelecionaveis}
+                                  recorrencia={{ dataOrigem: t.data, meses: recorrencias.get(t.id) ?? [] }}
+                                />
+                              )}
                             </td>
                           </tr>
                         ))}

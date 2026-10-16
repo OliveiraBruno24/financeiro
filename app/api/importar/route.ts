@@ -8,7 +8,7 @@ import { decodificarLatin1, parseBancoDoBrasilCartao } from '@/lib/importadores/
 import { converterXlsxParaCsv } from '@/lib/importadores/xlsx'
 import { detectarFormato, ROTULO_TIPO_ARQUIVO, type TipoArquivo } from '@/lib/importadores/detectar'
 import { categoriaAutomatica } from '@/lib/regras'
-import { dataDaParcelaNaFatura, lerParcela, sincronizarParcelas } from '@/lib/recorrencia'
+import { dataDaParcelaNaFatura, herdeiroDeCategoria, lerParcela, sincronizarParcelas } from '@/lib/recorrencia'
 
 const TIPOS_CONTA_POR_ARQUIVO: Record<TipoArquivo, string[]> = {
   conta: ['corrente', 'poupanca'],
@@ -89,6 +89,9 @@ export async function POST(req: Request) {
 
   const categorias = await db.select().from(categoria)
   const categoriaPorNome = new Map(categorias.map((c) => [c.nome.toLowerCase(), c.id]))
+  // Lido antes de gravar: a conta recorrente que chega herda a categoria que a
+  // previsão do mês tinha (D31).
+  const categoriaHerdada = await herdeiroDeCategoria(contaId)
 
   const importacaoId = randomUUID()
   const agora = new Date()
@@ -122,7 +125,9 @@ export async function POST(req: Request) {
       const id = randomUUID()
       // Parcela é cobrada na fatura, não na data da compra — que a fatura repete
       // igual em todas elas. Sem isso, as parcelas do mesmo plano empilham no mês
-      // da compra. A data original fica no payload bruto.
+      // da compra. Vai pro mês de consumo da fatura (o anterior ao vencimento,
+      // D27); compra à vista já está nele pela própria data. A data original
+      // fica no payload bruto.
       const parcelada = tipoArquivo === 'cartao' && lerParcela(l.descricaoOriginal) !== null
       const data = parcelada ? dataDaParcelaNaFatura(l.data, vencimento as string) : l.data
       tx.insert(transacao)
@@ -141,7 +146,10 @@ export async function POST(req: Request) {
         .run()
 
       const nomeCategoria = categoriaAutomatica(l.descricaoOriginal)
-      const categoriaId = nomeCategoria ? categoriaPorNome.get(nomeCategoria.toLowerCase()) : undefined
+      const categoriaId =
+        (nomeCategoria ? categoriaPorNome.get(nomeCategoria.toLowerCase()) : undefined) ??
+        categoriaHerdada(l.descricaoOriginal, data) ??
+        undefined
       if (categoriaId) {
         tx.insert(transacaoOverride).values({ transacaoId: id, categoriaId, ignorada: false, editadaEm: agora }).run()
       }

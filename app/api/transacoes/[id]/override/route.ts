@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { transacaoOverride } from '@/lib/db/schema'
+import { propagarCategoria } from '@/lib/recorrencia'
 
 /**
  * Camada humana (RN-031): upsert, nunca escrita pela importação.
@@ -27,5 +28,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     .values({ transacaoId: id, ...valores })
     .onConflictDoUpdate({ target: transacaoOverride.transacaoId, set: valores })
 
-  return Response.json({ ok: true })
+  // Despesa recorrente: a nova categoria vale deste mês em diante (D31). Tirar a
+  // categoria não propaga — "sem categoria" é pendência desta linha, não da série.
+  const propagadas =
+    'categoriaId' in corpo && valores.categoriaId ? await propagarCategoria(id, valores.categoriaId) : 0
+
+  return Response.json({ ok: true, propagadas })
 }
