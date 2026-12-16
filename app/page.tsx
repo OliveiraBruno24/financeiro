@@ -1,4 +1,7 @@
 import Link from 'next/link'
+import { db } from '@/lib/db'
+import { transacao } from '@/lib/db/schema'
+import InstituicoesSuportadas from '@/components/InstituicoesSuportadas'
 import { agruparPorCategoria, buscarCategoriasDespesa, buscarDespesas } from '@/lib/despesas'
 import { buscarCategoriasReceita, buscarReceitas } from '@/lib/receitas'
 import { buscarPrevistas, totalPrevisto } from '@/lib/recorrencia'
@@ -23,6 +26,28 @@ export const dynamic = 'force-dynamic'
  * seguidas seria o jeito mais rápido de perder a confiança no painel.
  */
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
+  // Primeira abertura: painel zerado não explica nada. Mostra o que dá pra importar.
+  if ((await db.select({ id: transacao.id }).from(transacao).limit(1)).length === 0) {
+    return (
+      <main>
+        <h1>Boas-vindas ao Cofre</h1>
+        <p className="sub">
+          Exporte o extrato da sua conta ou a fatura do cartão de crédito no app do banco, importe aqui e o Cofre
+          organiza os gastos por categoria. Seus dados ficam só neste computador.
+        </p>
+        <section>
+          <h2>Instituições que o Cofre já lê</h2>
+          <InstituicoesSuportadas />
+        </section>
+        <section>
+          <Link href="/importar" className="botao">
+            Importar meu primeiro extrato
+          </Link>
+        </section>
+      </main>
+    )
+  }
+
   const { mes, meses } = await resolverMes((await searchParams).mes)
   const [despesas, categoriasDespesa, receitas, categoriasReceita, previstas, carteira, limites] = await Promise.all([
     buscarDespesas(mes),
@@ -45,6 +70,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const itens = montarOrcamento(gastos.porCategoria, limites)
   const escalaCentavos = maiorGasto(itens)
   const resumo = resumirOrcamento(itens, limites)
+  const semCategoria = gastos.semCategoria.length
 
   return (
     <main>
@@ -90,6 +116,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </small>
         </Link>
       </section>
+
+      {semCategoria > 0 && (
+        <p className="aviso-cartao">
+          {semCategoria === 1 ? '1 gasto ainda está' : `${semCategoria} gastos ainda estão`} sem categoria.{' '}
+          <Link href={`/despesas?mes=${mes}`}>Categorizar agora →</Link>
+        </p>
+      )}
 
       <section>
         <Link href={`/despesas?mes=${mes}&destaque=secao-orcamento`} className="bloco-link">

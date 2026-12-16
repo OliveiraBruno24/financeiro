@@ -511,3 +511,4 @@ a { color: var(--destaque); }
 @keyframes gaveta-entra { from { transform: translateX(100%); } to { transform: none; } }
 @keyframes gaveta-fundo-entra { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .gaveta, .gaveta-fundo { animation: none; } }
+a.botao { display: inline-block; text-decoration: none; }

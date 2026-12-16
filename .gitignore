@@ -1,5 +1,7 @@
 node_modules
 .next
+.next-pacote/
+dist-app/
 out
 .env
 .env.local

@@ -9,7 +9,8 @@
     "start": "next start",
     "start:rede": "next start -H 0.0.0.0",
     "db:gerar": "drizzle-kit generate",
-    "db:migrar": "tsx scripts/migrar.ts"
+    "db:migrar": "tsx scripts/migrar.ts",
+    "app:gerar": "node scripts/empacotar.mjs"
   },
   "dependencies": {
     "better-sqlite3": "^11.5.0",
@@ -27,6 +28,8 @@
     "@types/react-dom": "^19.0.0",
     "dotenv": "^16.4.5",
     "drizzle-kit": "^0.28.1",
+    "electron": "^37.10.3",
+    "electron-builder": "^26.18.0",
     "tsx": "^4.19.0",
     "typescript": "^5.6.0"
   }
