@@ -25,11 +25,7 @@ const ITENS: Item[] = [
 
 const CHAVE = 'cofre:menu-recolhido'
 
-/**
- * Menu lateral recolhível. Perfil e Sair já aparecem, mas desligados: o painel
- * ainda não tem login, e um link que não leva a lugar nenhum é pior que um
- * aviso de que a coisa ainda vem.
- */
+/** Menu lateral recolhível; a escolha fica guardada em localStorage. */
 export default function MenuLateral() {
   const caminho = usePathname()
   const [recolhido, setRecolhido] = useState(false)
@@ -89,23 +85,6 @@ export default function MenuLateral() {
           )
         })}
       </nav>
-
-      <div className="menu-rodape">
-        {[
-          { rotulo: 'Perfil', icone: <I d="M8 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM3 14c0-2.2 2.2-3.5 5-3.5s5 1.3 5 3.5" /> },
-          { rotulo: 'Sair', icone: <I d="M10 11l3-3-3-3M13 8H6M8 2H3v12h5" /> },
-        ].map((item) => (
-          <span
-            key={item.rotulo}
-            className="menu-item menu-item-futuro"
-            title={`${item.rotulo} chega junto com o login`}
-            aria-disabled="true"
-          >
-            {item.icone}
-            {!recolhido && <span>{item.rotulo}</span>}
-          </span>
-        ))}
-      </div>
     </aside>
   )
 }

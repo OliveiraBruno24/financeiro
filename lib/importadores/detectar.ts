@@ -4,9 +4,9 @@ export type TipoArquivo = 'conta' | 'cartao'
 /** Qual parser sabe ler o arquivo. */
 export type FormatoId = 'nubank-conta' | 'nubank-cartao' | 'bb-cartao'
 
-const FORMATOS: { id: FormatoId; tipo: TipoArquivo; nome: string; colunas: string[] }[] = [
-  { id: 'nubank-conta', tipo: 'conta', nome: 'Extrato de conta Nubank', colunas: ['data', 'valor', 'identificador', 'descrição'] },
-  { id: 'nubank-cartao', tipo: 'cartao', nome: 'Fatura de cartão Nubank', colunas: ['date', 'title', 'amount'] },
+const FORMATOS: { id: FormatoId; tipo: TipoArquivo; nome: string; instituicao: string; colunas: string[] }[] = [
+  { id: 'nubank-conta', tipo: 'conta', nome: 'Extrato de conta Nubank', instituicao: 'Nubank', colunas: ['data', 'valor', 'identificador', 'descrição'] },
+  { id: 'nubank-cartao', tipo: 'cartao', nome: 'Fatura de cartão Nubank', instituicao: 'Nubank', colunas: ['date', 'title', 'amount'] },
 ]
 
 /**
@@ -16,7 +16,7 @@ const FORMATOS: { id: FormatoId; tipo: TipoArquivo; nome: string; colunas: strin
  */
 export function detectarFormato(texto: string) {
   if (/banco do brasil/i.test(texto.slice(0, 2000)) && /fatura do cart/i.test(texto.slice(0, 2000))) {
-    return { id: 'bb-cartao' as FormatoId, tipo: 'cartao' as TipoArquivo, nome: 'Fatura de cartão Banco do Brasil (TXT)', colunas: [] }
+    return { id: 'bb-cartao' as FormatoId, tipo: 'cartao' as TipoArquivo, nome: 'Fatura de cartão Banco do Brasil (TXT)', instituicao: 'Banco do Brasil', colunas: [] }
   }
   const cabecalho = texto.replace(/^﻿/, '').split(/\r?\n/, 1)[0] ?? ''
   const colunas = cabecalho.split(',').map((c) => c.trim().replace(/^"|"$/g, '').toLowerCase())

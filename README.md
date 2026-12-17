@@ -8,7 +8,7 @@ Controle financeiro pessoal a partir de extratos que você mesmo importa. Você 
 
 ## Baixar e instalar (Windows)
 
-1. Abra a [página de downloads](https://github.com/OliveiraBruno24/financeiro/releases/latest) e baixe o arquivo **Cofre-instalador-0.1.0.exe**, que fica no fim da página, em *Assets*.
+1. Abra a [página de downloads](https://github.com/OliveiraBruno24/financeiro/releases/latest) e baixe o arquivo **Cofre-instalador-….exe** (a versão mais recente), que fica no fim da página, em *Assets*.
 2. Dê dois cliques no arquivo baixado.
 3. O Windows pode avisar **"O Windows protegeu o computador"**, porque o instalador ainda não tem assinatura digital. Clique em **Mais informações** e depois em **Executar assim mesmo**. Em computador de empresa essa execução pode estar bloqueada.
 4. Abra o Cofre pelo atalho. Para sair, feche a janela: ele não continua rodando em segundo plano.
@@ -40,10 +40,10 @@ Para desinstalar, use *Configurações → Aplicativos*. Seus dados ficam em `%A
 
 ## Rodar pelo código
 
-Para quem programa. É preciso ter Git e Node 22 ou mais novo. O instalador do Release é gerado a partir da branch abaixo:
+Para quem programa. É preciso ter Git e Node 22 ou mais novo.
 
 ```bash
-git clone -b claude/classificacao-tool-intuitividade-a09ace https://github.com/OliveiraBruno24/financeiro.git
+git clone https://github.com/OliveiraBruno24/financeiro.git
 cd financeiro
 npm install
 npm run dev:local        # abre em http://localhost:3000

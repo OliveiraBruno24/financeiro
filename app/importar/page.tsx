@@ -29,7 +29,7 @@ export default function Importar() {
   const [contaId, setContaId] = useState('')
   const [criandoConta, setCriandoConta] = useState(false)
   const [nomeConta, setNomeConta] = useState('')
-  const [instituicao, setInstituicao] = useState('Nubank')
+  const [instituicao, setInstituicao] = useState('')
   const [tipoConta, setTipoConta] = useState<TipoConta>('corrente')
   const [arquivo, setArquivo] = useState<File | null>(null)
   const [detectado, setDetectado] = useState<TipoArquivo | null | undefined>(undefined)
@@ -82,6 +82,8 @@ export default function Importar() {
       : await f.slice(0, 2048).text()
     const formato = detectarFormato(inicio)
     setDetectado(formato?.tipo ?? null)
+    // O próprio arquivo diz de que banco veio: sugere a instituição pra conta nova.
+    if (formato) setInstituicao(formato.instituicao)
     // Se o usuário ainda não escolheu, sugere o que foi detectado.
     if (formato && !tipoArquivo) setTipoArquivo(formato.tipo)
     if (formato?.tipo === 'cartao') setVencimento((v) => v || vencimentoDoNomeArquivo(f.name) || '')
@@ -205,7 +207,7 @@ export default function Importar() {
                 value={nomeConta}
                 onChange={(e) => setNomeConta(e.target.value)}
               />
-              <input placeholder="Instituição" value={instituicao} onChange={(e) => setInstituicao(e.target.value)} />
+              <input placeholder="Instituição (ex: Nubank)" value={instituicao} onChange={(e) => setInstituicao(e.target.value)} />
               {TIPOS_CONTA[tipoArquivo].length > 1 && (
                 <select value={tipoConta} onChange={(e) => setTipoConta(e.target.value as TipoConta)}>
                   {TIPOS_CONTA[tipoArquivo].map((t) => (
@@ -215,7 +217,7 @@ export default function Importar() {
                   ))}
                 </select>
               )}
-              <button type="button" onClick={criarConta} disabled={!nomeConta.trim()}>
+              <button type="button" onClick={criarConta} disabled={!nomeConta.trim() || !instituicao.trim()}>
                 Salvar
               </button>
               {contas.length > 0 && (

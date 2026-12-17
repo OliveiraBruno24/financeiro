@@ -420,10 +420,6 @@ a { color: var(--destaque); }
 .menu-item:hover { background: var(--borda); }
 .menu-item-ativo { background: var(--borda); font-weight: 600; }
 .menu-item svg { flex: none; }
-.menu-rodape { margin-top: auto; display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--borda); padding-top: 8px; }
-/* Perfil e Sair ainda não existem: parecem item, mas não convidam ao clique. */
-.menu-item-futuro { color: var(--suave); opacity: 0.55; cursor: default; }
-.menu-item-futuro:hover { background: transparent; }
 
 @media (max-width: 720px) {
   .menu { width: 56px; }
