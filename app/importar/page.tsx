@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import ImportacoesFeitas, { type ImportacaoFeita } from '@/components/ImportacoesFeitas'
+import InstituicoesSuportadas from '@/components/InstituicoesSuportadas'
 import {
   detectarFormato,
   ROTULO_TIPO_ARQUIVO,
@@ -34,11 +36,18 @@ export default function Importar() {
   const [vencimento, setVencimento] = useState('')
   const [status, setStatus] = useState<{ tipo: 'ok' | 'erro' | 'info'; texto: string } | null>(null)
 
-  useEffect(() => {
+  const [importacoes, setImportacoes] = useState<ImportacaoFeita[]>([])
+
+  function carregar() {
     fetch('/api/contas')
       .then((r) => r.json())
       .then((c: Conta[]) => setTodasContas(c))
-  }, [])
+    fetch('/api/importar')
+      .then((r) => r.json())
+      .then((i: ImportacaoFeita[]) => setImportacoes(i))
+  }
+
+  useEffect(carregar, [])
 
   const contas = tipoArquivo
     ? todasContas.filter((c) => TIPOS_CONTA[tipoArquivo].some((t) => t.valor === c.tipo))
@@ -121,15 +130,17 @@ export default function Importar() {
     }
     setStatus({
       tipo: 'ok',
-      texto: `Importado: ${resultado.novas} novas, ${resultado.duplicadas} já existiam.`,
+      texto: `Importado: ${resultado.novas} novas (${resultado.classificadas} já com categoria), ${resultado.duplicadas} já existiam.`,
     })
+    carregar()
     router.refresh()
   }
 
   return (
     <main>
       <h1>Importar extrato</h1>
-      <p className="sub">Nubank: extrato de conta ou fatura de cartão, em CSV ou XLSX. Banco do Brasil: fatura de cartão, em TXT.</p>
+      <p className="sub">Exporte o arquivo no app ou site do banco e envie aqui.</p>
+      <InstituicoesSuportadas />
 
       <section>
         <h2>1. Tipo de arquivo</h2>
@@ -239,6 +250,15 @@ export default function Importar() {
         </button>
         {status && <p className={status.tipo === 'erro' ? 'erro' : status.tipo === 'ok' ? 'positivo' : 'dica'}>{status.texto}</p>}
       </section>
+
+      <ImportacoesFeitas
+        lista={importacoes}
+        aoDesfazer={() => {
+          setStatus(null)
+          carregar()
+          router.refresh()
+        }}
+      />
     </main>
   )
 }

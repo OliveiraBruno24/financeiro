@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto'
-import { and, eq } from 'drizzle-orm'
+import { and, desc, eq, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { categoria, conta, fatura, importacao, transacao, transacaoOverride } from '@/lib/db/schema'
+import { conta, fatura, importacao, transacao, transacaoOverride } from '@/lib/db/schema'
 import { parseNubankConta } from '@/lib/importadores/nubank-conta'
 import { parseNubankCartao } from '@/lib/importadores/nubank-cartao'
 import { decodificarLatin1, parseBancoDoBrasilCartao } from '@/lib/importadores/bb-cartao'
 import { converterXlsxParaCsv } from '@/lib/importadores/xlsx'
 import { detectarFormato, ROTULO_TIPO_ARQUIVO, type TipoArquivo } from '@/lib/importadores/detectar'
-import { categoriaAutomatica } from '@/lib/regras'
+import { classificador } from '@/lib/classificacao'
 import { dataDaParcelaNaFatura, herdeiroDeCategoria, lerParcela, sincronizarParcelas } from '@/lib/recorrencia'
 
 const TIPOS_CONTA_POR_ARQUIVO: Record<TipoArquivo, string[]> = {
@@ -17,6 +17,24 @@ const TIPOS_CONTA_POR_ARQUIVO: Record<TipoArquivo, string[]> = {
 
 function erro(mensagem: string) {
   return Response.json({ error: mensagem }, { status: 400 })
+}
+
+/** Importações que ainda têm lançamento, pra tela oferecer o desfazer. */
+export async function GET() {
+  const lista = await db
+    .select({
+      id: importacao.id,
+      nomeArquivo: importacao.nomeArquivo,
+      contaNome: conta.nome,
+      lancamentos: sql<number>`count(${transacao.id})`,
+      importadaEm: importacao.importadaEm,
+    })
+    .from(importacao)
+    .innerJoin(conta, eq(conta.id, importacao.contaId))
+    .innerJoin(transacao, and(eq(transacao.importacaoId, importacao.id), eq(transacao.origem, 'importacao')))
+    .groupBy(importacao.id)
+    .orderBy(desc(importacao.importadaEm))
+  return Response.json(lista)
 }
 
 export async function POST(req: Request) {
@@ -87,11 +105,10 @@ export async function POST(req: Request) {
   const jaImportados = new Set(existentes.map((e) => e.id))
   const novas = linhas.filter((l) => !jaImportados.has(l.identificadorExterno))
 
-  const categorias = await db.select().from(categoria)
-  const categoriaPorNome = new Map(categorias.map((c) => [c.nome.toLowerCase(), c.id]))
   // Lido antes de gravar: a conta recorrente que chega herda a categoria que a
   // previsão do mês tinha (D31).
-  const categoriaHerdada = await herdeiroDeCategoria(contaId)
+  const classificar = await classificador(await herdeiroDeCategoria(contaId))
+  let classificadas = 0
 
   const importacaoId = randomUUID()
   const agora = new Date()
@@ -145,12 +162,9 @@ export async function POST(req: Request) {
         })
         .run()
 
-      const nomeCategoria = categoriaAutomatica(l.descricaoOriginal)
-      const categoriaId =
-        (nomeCategoria ? categoriaPorNome.get(nomeCategoria.toLowerCase()) : undefined) ??
-        categoriaHerdada(l.descricaoOriginal, data) ??
-        undefined
+      const categoriaId = classificar(l.descricaoOriginal, data, l.valorCentavos)
       if (categoriaId) {
+        classificadas++
         tx.insert(transacaoOverride).values({ transacaoId: id, categoriaId, ignorada: false, editadaEm: agora }).run()
       }
     }
@@ -168,5 +182,6 @@ export async function POST(req: Request) {
     linhasNoArquivo: linhas.length,
     novas: novas.length,
     duplicadas: linhas.length - novas.length,
+    classificadas,
   })
 }

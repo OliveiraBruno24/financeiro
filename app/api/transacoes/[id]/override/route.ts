@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm'
+import { categorizarIguais } from '@/lib/classificacao'
 import { db } from '@/lib/db'
 import { transacaoOverride } from '@/lib/db/schema'
 import { propagarCategoria } from '@/lib/recorrencia'
@@ -33,5 +34,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const propagadas =
     'categoriaId' in corpo && valores.categoriaId ? await propagarCategoria(id, valores.categoriaId) : 0
 
-  return Response.json({ ok: true, propagadas })
+  // As outras compras da mesma loja que ainda estavam sem categoria vão junto.
+  const iguais = 'categoriaId' in corpo && valores.categoriaId ? await categorizarIguais(id, valores.categoriaId) : 0
+
+  return Response.json({ ok: true, propagadas, iguais })
 }

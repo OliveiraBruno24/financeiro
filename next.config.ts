@@ -16,6 +16,10 @@ function enderecosLocais(): string[] {
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: enderecosLocais(),
+  // Só no empacotamento do executável (scripts/empacotar.mjs).
+  ...(process.env.COFRE_PACOTE
+    ? { output: 'standalone' as const, distDir: '.next-pacote', outputFileTracingRoot: process.cwd() }
+    : {}),
 }
 
 export default nextConfig
