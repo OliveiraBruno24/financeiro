@@ -1,0 +1,51 @@
+name: Gerar instalador Windows
+
+# Roda ao enviar uma branch release/** (ex.: release/0.2.0), ao criar uma tag
+# v* ou à mão pela aba Actions. Gera o instalador e deixa num RASCUNHO de
+# release: rascunho não aparece para o público. Publicar é manual, no GitHub.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['release/**']
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  instalador:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run app:gerar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cofre-instalador-Windows
+          path: dist-app/saida/*.exe
+
+      - name: Rascunho da release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSAO=$(node -p "require('./package.json').version")
+          TAG="v$VERSAO"
+          ARQUIVO="dist-app/saida/Cofre-instalador-$VERSAO.exe"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = "true" ]; then
+              gh release upload "$TAG" "$ARQUIVO" --clobber
+            else
+              echo "A release $TAG já foi publicada. Nada foi alterado."
+            fi
+          else
+            gh release create "$TAG" "$ARQUIVO" --draft \
+              --target "$GITHUB_SHA" \
+              --title "Cofre $VERSAO" \
+              --notes-file .github/notas-da-release.md
+          fi

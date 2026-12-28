@@ -1,5 +1,6 @@
 import { networkInterfaces } from 'node:os'
 import type { NextConfig } from 'next'
+import pacote from './package.json'
 
 /**
  * Endereços IPv4 desta máquina na rede local. Em desenvolvimento o Next recusa
@@ -16,6 +17,8 @@ function enderecosLocais(): string[] {
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: enderecosLocais(),
+  // Versão do app, enviada junto com a medição de uso (lib/analytics.ts).
+  env: { NEXT_PUBLIC_COFRE_VERSAO: pacote.version },
   // Só no empacotamento do executável (scripts/empacotar.mjs).
   ...(process.env.COFRE_PACOTE
     ? { output: 'standalone' as const, distDir: '.next-pacote', outputFileTracingRoot: process.cwd() }

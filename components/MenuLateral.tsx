@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { EVENTO_NOME_SALVO, EVENTO_TROCAR_NOME, lerApelido } from '@/lib/apelido'
 
 type Item = { href: string; rotulo: string; icone: React.ReactNode }
 
@@ -29,6 +30,16 @@ const CHAVE = 'cofre:menu-recolhido'
 export default function MenuLateral() {
   const caminho = usePathname()
   const [recolhido, setRecolhido] = useState(false)
+  const [apelido, setApelido] = useState<string | null>(null)
+
+  // O nome digitado na primeira abertura aparece no pé do menu; clicar nele
+  // abre a troca de nome (components/BoasVindas.tsx).
+  useEffect(() => {
+    setApelido(lerApelido())
+    const atualizar = (e: Event) => setApelido((e as CustomEvent<string>).detail)
+    window.addEventListener(EVENTO_NOME_SALVO, atualizar)
+    return () => window.removeEventListener(EVENTO_NOME_SALVO, atualizar)
+  }, [])
 
   // Lê a preferência depois da montagem: no servidor não existe localStorage, e
   // divergir do HTML inicial quebraria a hidratação.
@@ -85,6 +96,19 @@ export default function MenuLateral() {
           )
         })}
       </nav>
+
+      {apelido && (
+        <button
+          type="button"
+          className="menu-item menu-apelido"
+          onClick={() => window.dispatchEvent(new Event(EVENTO_TROCAR_NOME))}
+          title={recolhido ? `${apelido}: trocar nome` : 'Trocar nome'}
+          aria-label={`${apelido}: trocar nome`}
+        >
+          <I d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2.5 14a5.5 5.5 0 0 1 11 0" />
+          {!recolhido && <span>{apelido}</span>}
+        </button>
+      )}
     </aside>
   )
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import BoasVindas from '@/components/BoasVindas'
 import MenuLateral from '@/components/MenuLateral'
 import './globals.css'
 
@@ -15,6 +16,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <MenuLateral />
           <div className="conteudo">{children}</div>
         </div>
+        <BoasVindas />
       </body>
     </html>
   )

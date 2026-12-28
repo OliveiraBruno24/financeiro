@@ -1,3 +1,5 @@
+import PedirBanco from './PedirBanco'
+
 /** O que os importadores leem hoje — atualizar junto com `lib/importadores/detectar.ts`. */
 const INSTITUICOES = [
   { nome: 'Nubank', conta: 'CSV ou XLSX', cartao: 'CSV ou XLSX' },
@@ -26,6 +28,7 @@ export default function InstituicoesSuportadas() {
         </tbody>
       </table>
       <p className="dica">Outros bancos (Santander, Itaú, Bradesco, Inter…) ainda não são lidos.</p>
+      <PedirBanco />
     </div>
   )
 }
